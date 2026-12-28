@@ -1221,7 +1221,7 @@ const gear=()=>{const v=abs(me.v)/(me.k.vm*TM.sp)*34,g=[0,7,14,21,28,35,99],k=ma
 function sound(){if(me.land){if(me.land>4)thud(min(1,me.land/12));me.land=0}if(S.hit>.1){thud(S.hit);S.hit=0}if(!AC)return;
  const t=AC.currentTime,v=abs(me.v),live=S.mode!=='menu',rpm=gear().rpm+(me.air?.2:0)+(me.boost?.12:0);
  for(const[o,q]of A.o)o.frequency.setTargetAtTime((38+rpm*92)*q*me.k.pit,t,.05);A.lp.frequency.setTargetAtTime(260+rpm*900+(me.ax>1?500:0),t,.06);A.eg.gain.setTargetAtTime(live?.16+(me.ax>1?.09:0):0,t,.08);
- A.ng.gain.setTargetAtTime(live&&!me.air?min(.4,v*.006+abs(me.vl||0)*.035+(me.offroad?v*.008:0)+(me.boost?.1:0)+(me.dep>.06?.12+v*.012:0)):.02,t,.07);A.bp.frequency.setTargetAtTime((me.dep>.06?1500:500)+v*22+(me.boost?900:0),t,.1)}
+ A.ng.gain.setTargetAtTime(live&&!me.air?min(.4,v*.006+abs(me.vl||0)*.035+(me.offroad?v*.008:0)+(me.boost?.1:0)+(me.dep>.06?.12+v*.012:0)):live?.02:0,t,.07);A.bp.frequency.setTargetAtTime((me.dep>.06?1500:500)+v*22+(me.boost?900:0),t,.1)}
 
 /* ───────── التوجيه بإمالة الجوال ───────── */
 const tilt={live:false,v:0,roll:0,zero:0,cal:0,seen:0,on:false,perm:null,state:''},TSENS=[['هادئة',34],['متوسطة',24],['سريعة',16]];
@@ -1265,7 +1265,7 @@ addEventListener('keydown',e=>{const live=S.mode==='race'||S.mode==='count',k=KM
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){if(S.mode==='menu'||S.mode==='end')start();else if(paused)pause(false)}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)key[k]=0});
 addEventListener('blur',()=>{for(const k in key)key[k]=0});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);AC?.suspend()}else if(AC&&!paused)AC.resume()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 for(const[id,k]of[['bL','l'],['bR','r'],['bBrake','d'],['bTurbo','t']]){const b=$(id),up=()=>{key[k]=0;b.classList.remove('on')};
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}key[k]=1;b.classList.add('on')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)}
