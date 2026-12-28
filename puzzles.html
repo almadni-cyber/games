@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>عالم الألغاز اللطيفة</title>
+  <!-- خط عربي لطيف ومستدير -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-mint: #d4f0e7;
+      --tile-grout: rgba(138, 194, 178, 0.42);
+      --wood-light: #eab573;
+      --wood-main: #d99b52;
+      --wood-dark: #a96d2b;
+      --text-dark: #3f2d1b;
+      --text-muted: #6d5843;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      color: var(--text-dark);
+      background-color: var(--bg-mint);
+      background-image:
+        radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.42) 0%, rgba(162, 212, 198, 0.24) 70%, rgba(120, 175, 160, 0.34) 100%),
+        linear-gradient(to right, var(--tile-grout) 2px, transparent 2px),
+        linear-gradient(to bottom, var(--tile-grout) 2px, transparent 2px);
+      background-size: 100% 100%, 72px 72px, 72px 72px;
+      overflow: hidden;
+    }
+
+    /* ==================== الصفحة الرئيسية (بوابة الألعاب) ==================== */
+    #hub-screen {
+      position: fixed;
+      inset: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px 16px 36px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #hub-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.97);
+    }
+
+    .hub-header {
+      text-align: center;
+      max-width: 720px;
+      width: 100%;
+      margin-bottom: 22px;
+    }
+
+    .hub-title-board {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(180deg, #f2c483 0%, #d99b52 55%, #c58238 100%);
+      color: #fffdf7;
+      padding: 10px 26px;
+      border-radius: 26px;
+      border: 3px solid #ffe4b8;
+      box-shadow:
+        0 6px 0 #9c6222,
+        0 14px 26px rgba(63, 45, 27, 0.22);
+      margin-bottom: 10px;
+    }
+
+    .hub-title-board h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 4vw, 2rem);
+      font-weight: 900;
+      text-shadow: 0 2px 4px rgba(105, 58, 12, 0.45);
+    }
+
+    .hub-subtitle {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #466359;
+      background: rgba(255, 255, 255, 0.65);
+      display: inline-block;
+      padding: 5px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    /* شبكة بطاقات الألعاب */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .game-card {
+      background: rgba(255, 253, 248, 0.94);
+      border: 3px solid #ffffff;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow:
+        0 10px 0 rgba(138, 175, 162, 0.42),
+        0 18px 34px rgba(45, 68, 58, 0.16);
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-6px);
+      box-shadow:
+        0 14px 0 rgba(138, 175, 162, 0.45),
+        0 24px 40px rgba(45, 68, 58, 0.22);
+    }
+
+    .game-card:active {
+      transform: translateY(-1px) scale(0.99);
+    }
+
+    /* حاوية الصورة التوضيحية للعبة */
+    .card-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 3px solid rgba(217, 155, 82, 0.25);
+    }
+
+    .card-thumb svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .game-card:hover .card-thumb svg {
+      transform: scale(1.04);
+    }
+
+    .thumb-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-dark);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 8px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: var(--text-dark);
+    }
+
+    .progress-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e8f7f1;
+      color: #167956;
+      white-space: nowrap;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 10px;
+      background: #f5efe4;
+      color: #7c562c;
+    }
+
+    .play-cta {
+      margin-top: 8px;
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease;
+    }
+
+    .play-cta.c1 {
+      background: linear-gradient(180deg, #ff9d47 0%, #f06c28 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #ba4710;
+    }
+
+    .play-cta.c2 {
+      background: linear-gradient(180deg, #4cc9f0 0%, #2b93e0 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #1864a8;
+    }
+
+    .play-cta.c3 {
+      background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #5b21b6;
+    }
+
+    /* ==================== شاشة اللعب التفاعلية ==================== */
+    #game-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+    }
+
+    #game-screen.active {
+      display: block;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .hud-wrap {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 18px);
+      max-width: 780px;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .hud {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      border-radius: 22px;
+      padding: 6px 10px;
+      box-shadow: 0 8px 22px rgba(74, 53, 32, 0.12);
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 14px;
+      transition: transform 0.12s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(2px); }
+
+    .btn-home {
+      background: linear-gradient(180deg, #ffe399 0%, #f7be45 100%);
+      color: #5c3a0a;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), 0 3px 0 #c98e1b;
+    }
+
+    .btn-levels {
+      background: linear-gradient(180deg, #ffffff 0%, #eef6f3 100%);
+      color: #2f4d43;
+      box-shadow: 0 3px 0 #b8d3c9;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: #e3f4ff;
+      color: #1565a8;
+      border: 1.5px solid #9cd4ff;
+      white-space: nowrap;
+    }
+    .mode-badge.triangle {
+      background: #fff0e6;
+      color: #c24b1c;
+      border-color: #ffbe9e;
+    }
+    .mode-badge.tangram {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border-color: #d8b4fe;
+    }
+
+    .btn-rotate {
+      background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+      color: #ffffff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 3px 0 #5b21b6;
+    }
+
+    .btn-hint {
+      background: linear-gradient(180deg, #74e3b8 0%, #3dc492 100%);
+      color: #0e4a34;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #269169;
+    }
+
+    .btn-reset {
+      background: linear-gradient(180deg, #ff9d7d 0%, #f06c49 100%);
+      color: #ffffff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 3px 0 #bf482a;
+    }
+
+    .btn-sound {
+      background: linear-gradient(180deg, #a6c8ff 0%, #6da0f5 100%);
+      color: #ffffff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 3px 0 #4472c4;
+    }
+    .btn-sound.muted {
+      background: linear-gradient(180deg, #d8e2df 0%, #b8c7c2 100%);
+      color: #5c6e68;
+      box-shadow: 0 3px 0 #94a6a0;
+    }
+
+    .tip-banner {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(36, 59, 51, 0.84);
+      color: #ffffff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 94vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      z-index: 24;
+    }
+
+    /* ==================== النوافذ المنبثقة ==================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 52, 45, 0.5);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      padding: 16px;
+    }
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: #fffdf8;
+      border: 4px solid #eab573;
+      border-radius: 28px;
+      padding: 24px;
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 18px 42px rgba(45, 35, 20, 0.3);
+      transform: scale(0.88);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .modal-overlay.show .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--text-dark);
+    }
+
+    .modal-sub {
+      margin: 0 0 18px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .level-item {
+      border: 2px solid #e7d5bc;
+      background: #fffaf0;
+      border-radius: 16px;
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Cairo', sans-serif;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .level-item:hover { transform: translateY(-2px); border-color: #d99b52; }
+    .level-item.active {
+      border-color: #f5b935;
+      background: #fff4d1;
+    }
+    .level-item-info { text-align: right; }
+    .level-item-num { font-weight: 900; font-size: 0.9rem; color: var(--text-dark); display: block; }
+    .level-item-type { font-weight: 700; font-size: 0.74rem; color: var(--text-muted); }
+    .level-item-icon { font-size: 1.25rem; }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 11px 16px;
+      font-size: 1rem;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #62dfad 0%, #2eb883 100%);
+      color: #ffffff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 4px 0 #1f8a61;
+    }
+
+    .btn-secondary {
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      border-radius: 16px;
+      background: #eef6f3;
+      color: #2f4d43;
+      box-shadow: 0 4px 0 #c1d8cf;
+    }
+
+    @media (max-width: 560px) {
+      .btn-text { display: none; }
+      .hud { padding: 5px 8px; border-radius: 16px; }
+      .btn { padding: 6px 9px; font-size: 0.78rem; }
+      .mode-badge { font-size: 0.72rem; padding: 3px 7px; }
+      .tip-banner { font-size: 0.72rem; padding: 5px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ١. الصفحة الرئيسية (اختيار اللعبة) ==================== -->
+  <section id="hub-screen" aria-label="القائمة الرئيسية للألعاب">
+    <header class="hub-header">
+      <div class="hub-title-board">
+        <span style="font-size:1.7rem;">🧩</span>
+        <h1>عالم الألغاز اللطيفة</h1>
+      </div>
+      <br />
+      <p class="hub-subtitle">اختر اللعبة التي تريدها بالضغط على صورتها • جميع الشخصيات تضحك وتبتسم وتخاف وتبكي!</p>
+    </header>
+
+    <div class="games-grid">
+      <!-- بطاقة اللعبة ١: لغز المكعبات اللطيفة -->
+      <article class="game-card" data-game="blocks" tabindex="0" role="button" aria-label="الدخول إلى لعبة لغز المكعبات اللطيفة">
+        <div class="card-thumb" style="background: linear-gradient(145deg, #dff6ee 0%, #c1eadc 100%);">
+          <span class="thumb-badge">١٠ مستويات 🟦</span>
+          <!-- صورة توضيحية SVG للعبة المكعبات اللطيفة -->
+          <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- خطوط البلاط الخلفي -->
+            <path d="M0 50H320 M0 100H320 M0 150H320 M80 0V200 M160 0V200 M240 0V200" stroke="rgba(120,180,160,0.22)" stroke-width="2"/>
+            <!-- الإطار الخشبي ثلاثي الأبعاد -->
+            <rect x="66" y="24" width="188" height="156" rx="22" fill="#9c6222"/>
+            <rect x="66" y="16" width="188" height="154" rx="22" fill="#dfa056"/>
+            <rect x="82" y="32" width="156" height="122" rx="12" fill="#f6efe2"/>
+            <!-- مسامير الزوايا -->
+            <circle cx="76" cy="26" r="4" fill="#b5732e"/><circle cx="244" cy="26" r="4" fill="#b5732e"/>
+            <circle cx="76" cy="160" r="4" fill="#b5732e"/><circle cx="244" cy="160" r="4" fill="#b5732e"/>
+            <!-- قطعة زرقاء في الأعلى يسار -->
+            <rect x="86" y="36" width="72" height="36" rx="9" fill="#1588cc"/>
+            <rect x="86" y="32" width="72" height="36" rx="9" fill="#38b6ff"/>
+            <rect x="86" y="60" width="36" height="36" rx="9" fill="#38b6ff"/>
+            <!-- وجه مبتسم للقطعة الزرقاء -->
+            <circle cx="112" cy="48" r="3" fill="#2d1e12"/><circle cx="128" cy="48" r="3" fill="#2d1e12"/>
+            <path d="M115 55 Q120 60 125 55" fill="none" stroke="#2d1e12" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- قطعة برتقالية في الأعلى يمين -->
+            <rect x="162" y="36" width="72" height="58" rx="9" fill="#d44e22"/>
+            <rect x="162" y="32" width="72" height="56" rx="9" fill="#ff7849"/>
+            <path d="M184 56 Q189 50 194 56 M202 56 Q207 50 212 56" fill="none" stroke="#2d1e12" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M192 65 Q198 73 204 65" fill="none" stroke="#2d1e12" stroke-width="2.4" stroke-linecap="round"/>
+            <!-- قطعة صفراء ضاحكة بأذرع طويلة تلوّح في الأسفل -->
+            <path d="M126 118 Q106 112 96 100" fill="none" stroke="#c99010" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="94" cy="98" r="5" fill="#ffd43b" stroke="#c99010" stroke-width="1.8"/>
+            <path d="M226 118 Q246 112 256 100" fill="none" stroke="#c99010" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="258" cy="98" r="5" fill="#ffd43b" stroke="#c99010" stroke-width="1.8"/>
+            <rect x="122" y="102" width="112" height="48" rx="11" fill="#d69e14"/>
+            <rect x="122" y="96" width="112" height="48" rx="11" fill="#ffd43b"/>
+            <rect x="132" y="101" width="92" height="7" rx="3.5" fill="#ffe785" opacity="0.8"/>
+            <!-- وجه ضاحك للقطعة الصفراء -->
+            <path d="M158 117 Q164 110 170 117 M186 117 Q192 110 198 117" fill="none" stroke="#2d1e12" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M170 123 Q178 136 186 123 Z" fill="#5c1f1f"/>
+            <ellipse cx="156" cy="126" rx="4.5" ry="2.5" fill="#ff4d6d" opacity="0.55"/>
+            <ellipse cx="200" cy="126" rx="4.5" ry="2.5" fill="#ff4d6d" opacity="0.55"/>
+            <!-- قطعة وردية صغيرة بأرجل طويلة خارج اللوحة -->
+            <path d="M34 150 L32 168 M50 150 L52 168" stroke="#b02e5f" stroke-width="4.5" stroke-linecap="round"/>
+            <rect x="22" y="116" width="40" height="38" rx="10" fill="#d44279"/>
+            <rect x="22" y="111" width="40" height="38" rx="10" fill="#ff70a6"/>
+            <circle cx="35" cy="127" r="4" fill="#fff"/><circle cx="49" cy="127" r="4" fill="#fff"/>
+            <circle cx="36" cy="126" r="2.2" fill="#2d1e12"/><circle cx="50" cy="126" r="2.2" fill="#2d1e12"/>
+            <path d="M38 136 Q42 139 46 136" fill="none" stroke="#2d1e12" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h2 class="card-title">لغز المكعبات اللطيفة</h2>
+            <span class="progress-pill" id="prog-blocks">٠ / ١٠</span>
+          </div>
+          <p class="card-desc">رتّب المكعبات الملونة داخل الإطار الخشبي لتملأ الشبكة بالكامل واستمتع بتعبيرات وجوهها المرحة.</p>
+          <div class="card-tags">
+            <span class="tag">🟦 شبكات ٤×٤ حتى ٦×٧</span>
+            <span class="tag">😄 ٥ مشاعر تفاعلية</span>
+          </div>
+          <button class="play-cta c1" type="button">العب الآن <span>◀</span></button>
+        </div>
+      </article>
+
+      <!-- بطاقة اللعبة ٢: مربعات ومثلثات -->
+      <article class="game-card" data-game="shapes" tabindex="0" role="button" aria-label="الدخول إلى لعبة مربعات ومثلثات">
+        <div class="card-thumb" style="background: linear-gradient(145deg, #e0f2fe 0%, #fde6d8 100%);">
+          <span class="thumb-badge">١٠ مستويات 🟦🔺</span>
+          <!-- صورة توضيحية SVG للعبة المربعات والمثلثات -->
+          <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 50H320 M0 100H320 M0 150H320 M80 0V200 M160 0V200 M240 0V200" stroke="rgba(120,160,180,0.2)" stroke-width="2"/>
+            <!-- لوحة خشبية مزدوجة الشكل -->
+            <rect x="44" y="26" width="232" height="150" rx="24" fill="#9c6222"/>
+            <rect x="44" y="18" width="232" height="148" rx="24" fill="#dfa056"/>
+            <rect x="60" y="34" width="200" height="116" rx="14" fill="#f6efe2"/>
+            <!-- جانب المربعات (يسار) -->
+            <rect x="74" y="54" width="66" height="66" rx="12" fill="#1588cc"/>
+            <rect x="74" y="48" width="66" height="66" rx="12" fill="#38b6ff"/>
+            <rect x="84" y="53" width="46" height="7" rx="3.5" fill="#8ad8ff" opacity="0.75"/>
+            <!-- أذرع وأرجل للمربع الأزرق -->
+            <path d="M74 82 Q60 76 54 66" fill="none" stroke="#1588cc" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="53" cy="65" r="4.5" fill="#38b6ff" stroke="#1588cc" stroke-width="1.5"/>
+            <circle cx="96" cy="78" r="5" fill="#fff"/><circle cx="118" cy="78" r="5" fill="#fff"/>
+            <circle cx="97" cy="78" r="2.8" fill="#2d1e12"/><circle cx="119" cy="78" r="2.8" fill="#2d1e12"/>
+            <path d="M100 91 Q107 98 114 91" fill="none" stroke="#2d1e12" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- جانب المثلثات (يمين) -->
+            <polygon points="204,44 252,126 156,126" fill="#d44e22" stroke="#d44e22" stroke-width="6" stroke-linejoin="round"/>
+            <polygon points="204,38 252,120 156,120" fill="#ff7849" stroke="#ff7849" stroke-width="6" stroke-linejoin="round"/>
+            <!-- ذراع للمثلث البرتقالي -->
+            <path d="M234 90 Q254 84 264 72" fill="none" stroke="#c4441b" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="266" cy="70" r="4.5" fill="#ff7849" stroke="#c4441b" stroke-width="1.5"/>
+            <!-- وجه ضاحك للمثلث -->
+            <path d="M190 92 Q195 86 200 92 M208 92 Q213 86 218 92" fill="none" stroke="#2d1e12" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M197 98 Q204 109 211 98 Z" fill="#5c1f1f"/>
+            <ellipse cx="187" cy="100" rx="4" ry="2.2" fill="#ff4d6d" opacity="0.6"/>
+            <ellipse cx="221" cy="100" rx="4" ry="2.2" fill="#ff4d6d" opacity="0.6"/>
+            <!-- مثلث أخضر مقلوب لطيف -->
+            <polygon points="146,118 186,118 166,152" fill="#1e963c" stroke="#1e963c" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="146,113 186,113 166,147" fill="#34c759" stroke="#34c759" stroke-width="4" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h2 class="card-title">مربعات ومثلثات</h2>
+            <span class="progress-pill" id="prog-shapes">٠ / ١٠</span>
+          </div>
+          <p class="card-desc">مستوى للمربعات وآخر للمثلثات المتساوية الأضلاع بأشكال شبه منحرف ومعين وسداسي منتظم!</p>
+          <div class="card-tags">
+            <span class="tag">🟦 مستويات فردية مربعات</span>
+            <span class="tag">🔺 مستويات زوجية مثلثات</span>
+          </div>
+          <button class="play-cta c2" type="button">العب الآن <span>◀</span></button>
+        </div>
+      </article>
+
+      <!-- بطاقة اللعبة ٣: تانغرام ومثلثات مونتيسوري -->
+      <article class="game-card" data-game="tangram" tabindex="0" role="button" aria-label="الدخول إلى لعبة تانغرام ومثلثات مونتيسوري">
+        <div class="card-thumb" style="background: linear-gradient(145deg, #f3e8ff 0%, #fef3c7 100%);">
+          <span class="thumb-badge">٦ مستويات 🔄</span>
+          <!-- صورة توضيحية SVG للعبة التانغرام ومونتيسوري -->
+          <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 50H320 M0 100H320 M0 150H320 M80 0V200 M160 0V200 M240 0V200" stroke="rgba(160,130,190,0.18)" stroke-width="2"/>
+            <!-- إطار خشبي تانغرام -->
+            <rect x="64" y="24" width="144" height="148" rx="20" fill="#9c6222"/>
+            <rect x="64" y="16" width="144" height="146" rx="20" fill="#dfa056"/>
+            <rect x="80" y="32" width="112" height="114" rx="8" fill="#f6efe2"/>
+            <!-- قطع التانغرام الملونة -->
+            <polygon points="82,144 190,144 136,90" fill="#ff6b2c"/>
+            <polygon points="190,34 190,144 136,90" fill="#22c55e"/>
+            <polygon points="82,34 136,34 82,88" fill="#ef4444"/>
+            <polygon points="136,34 190,34 163,61 109,61" fill="#0ea5e9"/>
+            <polygon points="109,61 136,88 109,115 82,88" fill="#facc15"/>
+            <polygon points="82,88 109,115 82,144" fill="#a855f7"/>
+            <!-- وجه ضاحك على المثلث البرتقالي -->
+            <path d="M124 126 Q129 120 134 126 M140 126 Q145 120 150 126" fill="none" stroke="#2d1e12" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M131 131 Q137 140 143 131 Z" fill="#5c1f1f"/>
+            <!-- قطعة مثلث مونتيسوري قابلة للتدوير بجانب اللوحة -->
+            <g transform="translate(254, 108)">
+              <!-- سهم التدوير -->
+              <path d="M-28 -36 A40 40 0 0 1 30 -30" fill="none" stroke="#7c3aed" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5"/>
+              <polygon points="34,-26 22,-34 32,-42" fill="#7c3aed"/>
+              <!-- ذراعان تلوحان -->
+              <path d="M-24 6 Q-38 -2 -42 -12" fill="none" stroke="#5b21b6" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="-43" cy="-14" r="4.5" fill="#a855f7"/>
+              <path d="M24 6 Q38 -2 42 -12" fill="none" stroke="#5b21b6" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="43" cy="-14" r="4.5" fill="#a855f7"/>
+              <!-- المثلث البنفسجي -->
+              <polygon points="0,-32 34,26 -34,26" fill="#7c3aed" stroke="#7c3aed" stroke-width="5" stroke-linejoin="round"/>
+              <polygon points="0,-36 34,22 -34,22" fill="#a855f7" stroke="#a855f7" stroke-width="5" stroke-linejoin="round"/>
+              <circle cx="-9" cy="4" r="4.2" fill="#fff"/><circle cx="9" cy="4" r="4.2" fill="#fff"/>
+              <circle cx="-9" cy="4" r="2.2" fill="#2d1e12"/><circle cx="9" cy="4" r="2.2" fill="#2d1e12"/>
+              <path d="M-5 13 Q0 18 5 13" fill="none" stroke="#2d1e12" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h2 class="card-title">تانغرام ومونتيسوري</h2>
+            <span class="progress-pill" id="prog-tangram">٠ / ٦</span>
+          </div>
+          <p class="card-desc">كوّن مربع التانغرام ومثلثات مونتيسوري والهرم والسداسي الملكي مع ميزة تدوير القطع بسلاسة!</p>
+          <div class="card-tags">
+            <span class="tag">🔄 تدوير القطع ٤٥° و ٦٠°</span>
+            <span class="tag">🔺 هندسة مونتيسوري</span>
+          </div>
+          <button class="play-cta c3" type="button">العب الآن <span>◀</span></button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ==================== ٢. شاشة اللعب الموحدة ==================== -->
+  <section id="game-screen" aria-label="ساحة اللعب">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- الشريط العلوي -->
+    <div class="hud-wrap">
+      <header class="hud">
+        <div class="hud-group">
+          <button id="btn-home" class="btn btn-home" title="العودة إلى القائمة الرئيسية">
+            <span>🏠</span>
+            <span class="btn-text">الرئيسية</span>
+          </button>
+          <button id="btn-levels" class="btn btn-levels" title="اختيار المستوى">
+            <span id="level-label">المستوى ١ / ١٠</span>
+            <span>▾</span>
+          </button>
+          <div id="mode-badge" class="mode-badge">مربعات 🟦</div>
+        </div>
+
+        <div class="hud-group">
+          <button id="btn-rotate" class="btn btn-rotate" title="تدوير القطعة المحددة" style="display:none;">
+            <span>🔄</span>
+            <span class="btn-text">تدوير</span>
+          </button>
+          <button id="btn-hint" class="btn btn-hint" title="تلميح">
+            <span>💡</span>
+            <span class="btn-text">تلميح</span>
+          </button>
+          <button id="btn-reset" class="btn btn-reset" title="إعادة">
+            <span>↺</span>
+            <span class="btn-text">إعادة</span>
+          </button>
+          <button id="btn-sound" class="btn btn-sound" title="صوت">
+            <span id="sound-icon">🔊</span>
+            <span class="btn-text">صوت</span>
+          </button>
+        </div>
+      </header>
+    </div>
+
+    <div id="tip-banner" class="tip-banner">اسحب القطع إلى اللوحة الخشبية • انقر على القطع المثبتة لتضحك! 😄</div>
+  </section>
+
+  <!-- نافذة اختيار المستويات -->
+  <div id="levels-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 id="levels-modal-title" class="modal-title">اختر المستوى 🧩</h2>
+      <p class="modal-sub">اختر أي مستوى للبدء فوراً</p>
+      <div id="levels-grid" class="levels-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-close-levels" class="btn btn-primary">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الفوز -->
+  <div id="win-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="font-size:3.2rem; line-height:1.1; margin-bottom:6px;">🎉🥳</div>
+      <h2 id="win-title" class="modal-title">أحسنت! 🌟</h2>
+      <p id="win-sub" class="modal-sub">جميع القطع تضحك بسعادة في مكانها!</p>
+      <div class="modal-actions">
+        <button id="btn-win-home" class="btn btn-secondary">🏠 الرئيسية</button>
+        <button id="btn-next-level" class="btn btn-primary">المستوى التالي ⬅</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * عالم الألغاز اللطيفة - محرك موحد يضم الألعاب الثلاث بالكامل:
+     * 1. blocks  : لغز المكعبات اللطيفة (١٠ مستويات شبكات مربعات ٤×٤ إلى ٦×٧)
+     * 2. shapes  : مربعات ومثلثات (١٠ مستويات متناوبة بين المربعات والمثلثات المتساوية الأضلاع)
+     * 3. tangram : تانغرام ومثلثات مونتيسوري (٦ مستويات هندسية مع التدوير)
+     * جميع الألعاب تشترك في محرك الصوت والوجوه ذات المشاعر الخمس والأطراف الطويلة المتحركة.
+     */
+    window.onload = function () {
+      const H = Math.sqrt(3) / 2;
+
+      const PALETTE = [
+        { main: '#FFD43B', light: '#FFE785', dark: '#D69E14', stroke: '#A87807' },
+        { main: '#FF7849', light: '#FFA382', dark: '#D44E22', stroke: '#A33612' },
+        { main: '#38B6FF', light: '#7CD0FF', dark: '#1588CC', stroke: '#0D6BA3' },
+        { main: '#34C759', light: '#70E08B', dark: '#1E963C', stroke: '#14752C' },
+        { main: '#B77BFF', light: '#D4B0FF', dark: '#8A4CD6', stroke: '#6E34B5' },
+        { main: '#20C9B7', light: '#65E3D6', dark: '#10998A', stroke: '#0A786C' },
+        { main: '#FF4D6D', light: '#FF859B', dark: '#CC2342', stroke: '#9E142D' },
+        { main: '#FF70A6', light: '#FFA1C5', dark: '#D44279', stroke: '#A82958' },
+        { main: '#9CE043', light: '#C1F07D', dark: '#72B020', stroke: '#548512' }
+      ];
+
+      function toArabicDigits(n) {
+        return String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+      }
+
+      function shadeColor(hex, percent) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const r = Math.min(255, Math.max(0, (num >> 16) + percent));
+        const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + percent));
+        const b = Math.min(255, Math.max(0, (num & 0x0000FF) + percent));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      // ==================== بيانات الألعاب الثلاث ====================
+      const GAMES = {
+        blocks: {
+          title: 'لغز المكعبات اللطيفة',
+          engine: 'grid',
+          levels: [
+            { type: 'square', name: 'بداية سهلة ٤×٤', grid: [[0,0,1,1],[0,2,2,1],[0,2,3,1],[2,2,3,3]] },
+            { type: 'square', name: 'خمس قطع ٤×٤', grid: [[0,0,0,1],[2,0,1,1],[2,3,3,4],[2,3,4,4]] },
+            { type: 'square', name: 'ساحة الألوان ٥×٥', grid: [[0,0,1,1,1],[0,2,2,1,3],[0,2,4,3,3],[2,2,4,4,3],[4,4,4,3,3]] },
+            { type: 'square', name: 'برج المكعبات ٥×٥', grid: [[0,0,0,1,1],[2,0,3,3,1],[2,2,3,1,1],[4,2,3,5,5],[4,4,4,5,5]] },
+            { type: 'square', name: 'علامة الزائد ٥×٥', grid: [[0,0,1,2,2],[0,1,1,1,2],[3,3,1,4,2],[3,5,4,4,4],[3,5,5,5,4]] },
+            { type: 'square', name: 'المستطيل المرح ٥×٦', grid: [[0,0,0,1,1,2],[0,3,1,1,2,2],[3,3,3,4,4,2],[5,3,4,4,6,6],[5,5,5,6,6,6]] },
+            { type: 'square', name: 'درج الألوان ٦×٦', grid: [[0,0,0,1,1,1],[0,2,2,1,3,1],[2,2,4,3,3,3],[2,4,4,4,5,3],[6,6,4,5,5,5],[6,6,6,5,5,5]] },
+            { type: 'square', name: 'ثماني قطع ٦×٦', grid: [[0,0,1,1,1,2],[0,3,3,1,2,2],[0,3,4,4,2,5],[6,3,4,5,5,5],[6,6,4,4,7,5],[6,7,7,7,7,5]] },
+            { type: 'square', name: 'متاهة القطع ٦×٦', grid: [[0,0,0,1,1,2],[3,0,1,1,2,2],[3,3,4,1,5,2],[3,4,4,5,5,5],[6,4,7,7,7,5],[6,6,6,7,7,5]] },
+            { type: 'square', name: 'التحدي الكبير ٦×٧', grid: [[0,0,1,1,1,2,2],[0,3,3,1,2,2,4],[0,3,5,1,6,4,4],[3,3,5,5,6,6,4],[7,5,5,8,6,4,4],[7,7,7,8,8,8,8]] }
+          ]
+        },
+
+        shapes: {
+          title: 'مربعات ومثلثات',
+          engine: 'grid',
+          levels: [
+            { type: 'square', name: 'مربع البداية', grid: [[0,0,1,1],[0,2,2,1],[0,2,3,1],[2,2,3,3]] },
+            { type: 'triangle', name: 'شبه المنحرف', grid: [[-1,-1,0,0,0,1,1,-1],[-1,2,2,2,3,3,1,1]] },
+            { type: 'square', name: 'مكعبات مرحة', grid: [[0,0,0,1],[2,0,1,1],[2,3,3,4],[2,3,4,4]] },
+            { type: 'triangle', name: 'المعين الماسي', grid: [[-1,-1,0,0,1,-1],[-1,0,0,1,1,1],[-1,2,2,2,3,3],[-1,-1,2,3,3,-1]] },
+            { type: 'square', name: 'ساحة الألوان', grid: [[0,0,1,1,1],[0,2,2,1,3],[0,2,4,3,3],[2,2,4,4,3],[4,4,4,3,3]] },
+            { type: 'triangle', name: 'متوازي الأضلاع', grid: [[0,0,0,1,1,1],[0,2,2,2,1,3],[4,4,4,2,3,3]] },
+            { type: 'square', name: 'برج المكعبات', grid: [[0,0,0,1,1],[2,0,3,3,1],[2,2,3,1,1],[4,2,3,5,5],[4,4,4,5,5]] },
+            { type: 'triangle', name: 'السداسي المنتظم', grid: [[-1,-1,0,0,1,1,1,-1],[-1,0,0,2,1,3,3,3],[-1,4,4,2,2,2,5,3],[-1,-1,4,4,5,5,5,-1]] },
+            { type: 'square', name: 'تحدي المربعات', grid: [[0,0,0,1,1,2],[0,3,1,1,2,2],[3,3,3,4,4,2],[5,3,4,4,6,6],[5,5,5,6,6,6]] },
+            { type: 'triangle', name: 'تاج المثلثات', grid: [[-1,-1,0,0,1,1,2,2,2,-1],[-1,0,0,3,1,1,2,4,4,4],[-1,5,5,3,3,6,6,6,4,4],[-1,-1,5,5,6,6,6,6,4,-1]] }
+          ]
+        },
+
+        tangram: {
+          title: 'تانغرام ومونتيسوري',
+          engine: 'polygon',
+          levels: [
+            {
+              name: 'مربع التانغرام',
+              badge: 'تانغرام كلاسيكي 🔷',
+              rotateStep: Math.PI / 4,
+              boardPoly: [[0,0],[4,0],[4,4],[0,4]],
+              pieces: [
+                { color: '#FF6B2C', pts: [[0,4],[4,4],[2,2]], initRot: 0 },
+                { color: '#22C55E', pts: [[4,0],[4,4],[2,2]], initRot: 0 },
+                { color: '#EF4444', pts: [[0,0],[2,0],[0,2]], initRot: 0 },
+                { color: '#0EA5E9', pts: [[2,0],[4,0],[3,1],[1,1]], initRot: 0 },
+                { color: '#8B5A3C', pts: [[1,1],[3,1],[2,2]], initRot: 0 },
+                { color: '#FACC15', pts: [[1,1],[2,2],[1,3],[0,2]], initRot: 0 },
+                { color: '#A855F7', pts: [[0,2],[1,3],[0,4]], initRot: 0 }
+              ]
+            },
+            {
+              name: 'مثلث مونتيسوري المقلوب',
+              badge: 'مثلثات مونتيسوري 🔺',
+              rotateStep: Math.PI / 3,
+              boardPoly: [[0,0],[3,0],[1.5,3*H]],
+              pieces: [
+                { color: '#2563EB', pts: [[0,0],[1,0],[0.5,H]], initRot: 0 },
+                { color: '#2563EB', pts: [[2,0],[3,0],[2.5,H]], initRot: 0 },
+                { color: '#2563EB', pts: [[1,2*H],[2,2*H],[1.5,3*H]], initRot: 0 },
+                { color: '#EF4444', pts: [[1,0],[2,0],[1.5,H],[0.5,H]], initRot: 0 },
+                { color: '#22C55E', pts: [[2,0],[2.5,H],[2,2*H],[1.5,H]], initRot: 0 },
+                { color: '#FACC15', pts: [[0.5,H],[1.5,H],[2,2*H],[1,2*H]], initRot: 0 }
+              ]
+            },
+            {
+              name: 'هرم مونتيسوري',
+              badge: 'مثلثات مونتيسوري 🔺',
+              rotateStep: Math.PI / 3,
+              boardPoly: [[1.5,0],[3,3*H],[0,3*H]],
+              pieces: [
+                { color: '#7E22CE', pts: [[1.5,0],[2,H],[1,H]], initRot: 0 },
+                { color: '#2563EB', pts: [[1,H],[2,H],[1.5,2*H],[0.5,2*H]], initRot: 0 },
+                { color: '#3B82F6', pts: [[2,H],[2.5,2*H],[1.5,2*H]], initRot: 0 },
+                { color: '#7E22CE', pts: [[0.5,2*H],[1,3*H],[0,3*H]], initRot: 0 },
+                { color: '#7E22CE', pts: [[2.5,2*H],[3,3*H],[2,3*H]], initRot: 0 },
+                { color: '#FACC15', pts: [[0.5,2*H],[2.5,2*H],[2,3*H],[1,3*H]], initRot: 0 }
+              ]
+            },
+            {
+              name: 'تانغرام التدوير',
+              badge: 'تحدي التدوير 🔄',
+              rotateStep: Math.PI / 4,
+              boardPoly: [[0,0],[4,0],[4,4],[0,4]],
+              pieces: [
+                { color: '#FF6B2C', pts: [[0,4],[4,4],[2,2]], initRot: 2 },
+                { color: '#22C55E', pts: [[4,0],[4,4],[2,2]], initRot: 4 },
+                { color: '#EF4444', pts: [[0,0],[2,0],[0,2]], initRot: 2 },
+                { color: '#0EA5E9', pts: [[2,0],[4,0],[3,1],[1,1]], initRot: 4 },
+                { color: '#8B5A3C', pts: [[1,1],[3,1],[2,2]], initRot: 6 },
+                { color: '#FACC15', pts: [[1,1],[2,2],[1,3],[0,2]], initRot: 1 },
+                { color: '#A855F7', pts: [[0,2],[1,3],[0,4]], initRot: 2 }
+              ]
+            },
+            {
+              name: 'مثلث مونتيسوري الكبير',
+              badge: 'مثلثات مونتيسوري 🔺',
+              rotateStep: Math.PI / 3,
+              boardPoly: [[2,0],[4,4*H],[0,4*H]],
+              pieces: [
+                { color: '#F43F5E', pts: [[2,0],[3,2*H],[1,2*H]], initRot: 0 },
+                { color: '#3B82F6', pts: [[1,2*H],[2,2*H],[1.5,3*H],[0.5,3*H]], initRot: 1 },
+                { color: '#10B981', pts: [[2,2*H],[3,2*H],[3.5,3*H],[2.5,3*H]], initRot: 5 },
+                { color: '#FACC15', pts: [[2,2*H],[2.5,3*H],[1.5,3*H]], initRot: 2 },
+                { color: '#F97316', pts: [[0.5,3*H],[1.5,3*H],[2,4*H],[0,4*H]], initRot: 0 },
+                { color: '#8B5CF6', pts: [[2.5,3*H],[3.5,3*H],[4,4*H],[2,4*H]], initRot: 0 },
+                { color: '#06B6D4', pts: [[1.5,3*H],[2.5,3*H],[2,4*H]], initRot: 1 }
+              ]
+            },
+            {
+              name: 'سداسي مونتيسوري الملكي',
+              badge: 'تحدي السداسي 👑',
+              rotateStep: Math.PI / 3,
+              boardPoly: [[2,0],[1,2*H],[-1,2*H],[-2,0],[-1,-2*H],[1,-2*H]],
+              pieces: [
+                { color: '#EF4444', pts: [[0,0],[2,0],[1,-2*H]], initRot: 1 },
+                { color: '#3B82F6', pts: [[0,0],[-2,0],[-1,2*H]], initRot: 2 },
+                { color: '#FACC15', pts: [[1,-2*H],[-1,-2*H],[-0.5,-H],[0.5,-H]], initRot: 0 },
+                { color: '#22C55E', pts: [[-1,2*H],[1,2*H],[0.5,H],[-0.5,H]], initRot: 3 },
+                { color: '#A855F7', pts: [[-1,-2*H],[-2,0],[-1,0],[-0.5,-H]], initRot: 1 },
+                { color: '#F97316', pts: [[2,0],[1,2*H],[0.5,H],[1,0]], initRot: 5 },
+                { color: '#06B6D4', pts: [[0,0],[0.5,-H],[-0.5,-H],[-1,0]], initRot: 2 },
+                { color: '#EC4899', pts: [[0,0],[1,0],[0.5,H],[-0.5,H]], initRot: 4 }
+              ]
+            }
+          ]
+        }
+      };
+
+      // سجل الإنجاز لكل لعبة
+      const progress = {
+        blocks: new Set(),
+        shapes: new Set(),
+        tangram: new Set()
+      };
+
+      // ==================== محرك الصوت الموحد (Web Audio API) ====================
+      const SFX = {
+        ctx: null,
+        enabled: true,
+        ensure() {
+          if (!this.enabled) return null;
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (e) { return null; }
+          return this.ctx;
+        },
+        tone(f1, f2, dur, type = 'sine', vol = 0.14, delay = 0) {
+          const ac = this.ensure();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, now);
+          if (f1 !== f2) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+        pickup() { this.tone(300, 500, 0.09, 'triangle', 0.16); },
+        rotate() { this.tone(520, 720, 0.08, 'sine', 0.12); },
+        place() {
+          this.tone(185, 120, 0.06, 'triangle', 0.21);
+          this.tone(523.25, 659.25, 0.13, 'sine', 0.14, 0.03);
+        },
+        laugh() {
+          [580, 720, 640, 860].forEach((f, i) => this.tone(f, f * 1.12, 0.075, 'sine', 0.11, i * 0.075));
+        },
+        scared() {
+          this.tone(440, 680, 0.08, 'triangle', 0.11, 0);
+          this.tone(600, 480, 0.08, 'sine', 0.09, 0.07);
+        },
+        cry() {
+          this.tone(400, 290, 0.15, 'sine', 0.11, 0);
+          this.tone(310, 220, 0.2, 'sine', 0.1, 0.15);
+        },
+        hint() {
+          this.tone(660, 880, 0.11, 'sine', 0.12, 0);
+          this.tone(880, 1046.5, 0.15, 'sine', 0.12, 0.09);
+        },
+        win() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => this.tone(n, n, 0.22, 'triangle', 0.15, i * 0.09));
+        }
+      };
+
+      // ==================== عناصر الواجهة ====================
+      const hubScreen = document.getElementById('hub-screen');
+      const gameScreen = document.getElementById('game-screen');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const btnHome = document.getElementById('btn-home');
+      const btnLevels = document.getElementById('btn-levels');
+      const levelLabel = document.getElementById('level-label');
+      const modeBadge = document.getElementById('mode-badge');
+      const btnRotate = document.getElementById('btn-rotate');
+      const btnHint = document.getElementById('btn-hint');
+      const btnReset = document.getElementById('btn-reset');
+      const btnSound = document.getElementById('btn-sound');
+      const soundIcon = document.getElementById('sound-icon');
+      const tipBanner = document.getElementById('tip-banner');
+
+      const levelsModal = document.getElementById('levels-modal');
+      const levelsModalTitle = document.getElementById('levels-modal-title');
+      const levelsGrid = document.getElementById('levels-grid');
+      const btnCloseLevels = document.getElementById('btn-close-levels');
+
+      const winModal = document.getElementById('win-modal');
+      const winTitle = document.getElementById('win-title');
+      const winSub = document.getElementById('win-sub');
+      const btnWinHome = document.getElementById('btn-win-home');
+      const btnNextLevel = document.getElementById('btn-next-level');
+
+      // ==================== متغيرات الحالة الموحدة ====================
+      let vw = window.innerWidth;
+      let vh = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let activeGameKey = null; // 'blocks' | 'shapes' | 'tangram' | null
+      let currentLevelIdx = 0;
+      let isWin = false;
+      let confetti = [];
+      let pointerPos = { x: vw / 2, y: vh / 2 };
+
+      // حالة وضع الشبكة (blocks & shapes)
+      let gridState = {
+        level: null,
+        boardState: [],
+        pieces: [],
+        unitSize: 50,
+        triH: 43,
+        boardOriginX: 0,
+        boardOriginY: 0,
+        boardBounds: { minX: 0, minY: 0, maxX: 0, maxY: 0, w: 0, h: 0 },
+        trayScale: 0.6,
+        drag: null,
+        hint: null
+      };
+
+      // حالة وضع المضلعات والتدوير (tangram)
+      let polyState = {
+        level: null,
+        slots: [],
+        pieces: [],
+        boardTransform: { ox: 0, oy: 0, scale: 80, boardPolyPx: [] },
+        activePiece: null,
+        selectedPiece: null,
+        dragOffset: { x: 0, y: 0 },
+        dragStartPos: { x: 0, y: 0 },
+        dragStartTime: 0,
+        lastPointerPos: { x: 0, y: 0 },
+        hint: { slotIdx: -1, endTime: 0 }
+      };
+
+      // ==================== دوال الهندسة المساعدة ====================
+      function isTriUp(r, c) { return (((r + c) % 2) + 2) % 2 === 0; }
+
+      function getCellVertices(type, r, c, size) {
+        if (type === 'square') {
+          const x = c * size, y = r * size;
+          return [{ x, y }, { x: x + size, y }, { x: x + size, y: y + size }, { x, y: y + size }];
+        } else {
+          const h = size * H;
+          const x0 = c * (size / 2), y0 = r * h;
+          return isTriUp(r, c)
+            ? [{ x: x0 + size / 2, y: y0 }, { x: x0 + size, y: y0 + h }, { x: x0, y: y0 + h }]
+            : [{ x: x0, y: y0 }, { x: x0 + size, y: y0 }, { x: x0 + size / 2, y: y0 + h }];
+        }
+      }
+
+      function getCellCentroid(type, r, c, size) {
+        const verts = getCellVertices(type, r, c, size);
+        return {
+          x: verts.reduce((a, v) => a + v.x, 0) / verts.length,
+          y: verts.reduce((a, v) => a + v.y, 0) / verts.length
+        };
+      }
+
+      function polyCentroid(pts) {
+        let area = 0, cx = 0, cy = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const [x0, y0] = pts[i];
+          const [x1, y1] = pts[(i + 1) % pts.length];
+          const cross = x0 * y1 - x1 * y0;
+          area += cross;
+          cx += (x0 + x1) * cross;
+          cy += (y0 + y1) * cross;
+        }
+        area *= 0.5;
+        if (Math.abs(area) < 1e-6) {
+          return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+        }
+        return [cx / (6 * area), cy / (6 * area)];
+      }
+
+      function polyBounds(pts) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const [x, y] of pts) {
+          if (x < minX) minX = x; if (y < minY) minY = y;
+          if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+        }
+        return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
+      }
+
+      function rotatePt([x, y], ang) {
+        const c = Math.cos(ang), s = Math.sin(ang);
+        return [x * c - y * s, x * s + y * c];
+      }
+
+      function pointInPoly(px, py, pts) {
+        let inside = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [xi, yi] = pts[i], [xj, yj] = pts[j];
+          if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi)) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      }
+
+      function minDistToEdges(px, py, pts) {
+        let minD = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+          const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+          let t = len2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+          t = Math.max(0, Math.min(1, t));
+          const d = Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+          if (d < minD) minD = d;
+        }
+        return minD;
+      }
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawPolygon(verts) {
+        ctx.beginPath();
+        ctx.moveTo(verts[0].x, verts[0].y);
+        for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+        ctx.closePath();
+      }
+
+      // ==================== التنقل بين القائمة الرئيسية والألعاب ====================
+      function updateHubProgress() {
+        document.getElementById('prog-blocks').textContent = `${toArabicDigits(progress.blocks.size)} / ${toArabicDigits(GAMES.blocks.levels.length)}`;
+        document.getElementById('prog-shapes').textContent = `${toArabicDigits(progress.shapes.size)} / ${toArabicDigits(GAMES.shapes.levels.length)}`;
+        document.getElementById('prog-tangram').textContent = `${toArabicDigits(progress.tangram.size)} / ${toArabicDigits(GAMES.tangram.levels.length)}`;
+      }
+
+      function openGame(gameKey) {
+        SFX.pickup();
+        activeGameKey = gameKey;
+        hubScreen.classList.add('hidden');
+        gameScreen.classList.add('active');
+        btnRotate.style.display = GAMES[gameKey].engine === 'polygon' ? 'inline-flex' : 'none';
+        resizeCanvas();
+        loadLevel(0);
+      }
+
+      function returnToHub() {
+        SFX.pickup();
+        activeGameKey = null;
+        isWin = false;
+        confetti = [];
+        winModal.classList.remove('show');
+        levelsModal.classList.remove('show');
+        gameScreen.classList.remove('active');
+        hubScreen.classList.remove('hidden');
+        updateHubProgress();
+      }
+
+      // ربط بطاقات الصفحة الرئيسية
+      document.querySelectorAll('.game-card').forEach(card => {
+        card.addEventListener('click', () => openGame(card.dataset.game));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openGame(card.dataset.game);
+          }
+        });
+      });
+
+      // ==================== تحميل المستوى ====================
+      function loadLevel(idx) {
+        if (!activeGameKey) return;
+        const game = GAMES[activeGameKey];
+        currentLevelIdx = idx;
+        isWin = false;
+        confetti = [];
+        winModal.classList.remove('show');
+
+        levelLabel.textContent = `المستوى ${toArabicDigits(idx + 1)} / ${toArabicDigits(game.levels.length)}`;
+
+        if (game.engine === 'grid') {
+          loadGridLevel(game.levels[idx]);
+        } else {
+          loadPolyLevel(game.levels[idx]);
+        }
+      }
+
+      // ---------- تحميل مستوى الشبكة (المكعبات / مربعات ومثلثات) ----------
+      function loadGridLevel(lvl) {
+        gridState.level = lvl;
+        gridState.drag = null;
+        gridState.hint = null;
+
+        if (lvl.type === 'square') {
+          modeBadge.textContent = 'مربعات 🟦';
+          modeBadge.className = 'mode-badge';
+        } else {
+          modeBadge.textContent = 'مثلثات 🔺';
+          modeBadge.className = 'mode-badge triangle';
+        }
+        tipBanner.textContent = 'اسحب القطع إلى اللوحة الخشبية • انقر على القطع المثبتة لتضحك! 😄';
+
+        const rows = lvl.grid.length;
+        const cols = lvl.grid[0].length;
+        gridState.boardState = Array.from({ length: rows }, (_, r) =>
+          Array.from({ length: cols }, (_, c) => (lvl.grid[r][c] === -1 ? -2 : -1))
+        );
+
+        const map = new Map();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const id = lvl.grid[r][c];
+            if (id >= 0) {
+              if (!map.has(id)) map.set(id, []);
+              map.get(id).push({ r, c });
+            }
+          }
+        }
+
+        const list = [];
+        let colorIdx = 0;
+        for (const [id, coords] of map.entries()) {
+          const minR = Math.min(...coords.map(p => p.r));
+          const minC = Math.min(...coords.map(p => p.c));
+          const relCells = coords.map(p => ({ r: p.r - minR, c: p.c - minC }));
+
+          list.push({
+            id,
+            color: PALETTE[colorIdx % PALETTE.length],
+            cells: relCells,
+            solutionRow: minR,
+            solutionCol: minC,
+            originParity: (((minR + minC) % 2) + 2) % 2,
+            placed: false,
+            placedRow: null,
+            placedCol: null,
+            x: 0, y: 0, homeX: 0, homeY: 0,
+            scale: 0.6, targetScale: 0.6, popScale: 1,
+            emotion: 'idle', emotionUntil: 0,
+            lastInteract: performance.now(),
+            nextBlink: performance.now() + 900 + Math.random() * 2500,
+            blinkEnd: 0,
+            phase: Math.random() * Math.PI * 2
+          });
+          colorIdx++;
+        }
+
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        gridState.pieces = list;
+        computeGridLayout();
+      }
+
+      function computeGridLayout() {
+        const lvl = gridState.level;
+        if (!lvl) return;
+        const rows = lvl.grid.length, cols = lvl.grid[0].length, type = lvl.type;
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (lvl.grid[r][c] === -1) continue;
+            for (const v of getCellVertices(type, r, c, 1)) {
+              if (v.x < minX) minX = v.x; if (v.y < minY) minY = v.y;
+              if (v.x > maxX) maxX = v.x; if (v.y > maxY) maxY = v.y;
+            }
+          }
+        }
+        const normW = maxX - minX, normH = maxY - minY;
+        const topSafe = 78;
+        const maxBoardW = Math.min(vw - 56, 480);
+        const maxBoardH = Math.min((vh - topSafe) * 0.46, 360);
+
+        let u = Math.floor(Math.min(maxBoardW / normW, maxBoardH / normH));
+        u = Math.max(34, Math.min(type === 'triangle' ? 74 : 60, u));
+        gridState.unitSize = u;
+        gridState.triH = u * H;
+
+        gridState.boardBounds = {
+          minX: minX * u, minY: minY * u,
+          maxX: maxX * u, maxY: maxY * u,
+          w: normW * u, h: normH * u
+        };
+        gridState.boardOriginX = (vw - gridState.boardBounds.w) / 2 - gridState.boardBounds.minX;
+        gridState.boardOriginY = topSafe + 18 - gridState.boardBounds.minY;
+
+        gridState.trayScale = gridState.pieces.length >= 6 ? 0.52 : 0.62;
+        const trayTop = topSafe + 18 + gridState.boardBounds.h + 44;
+        const trayH = Math.max(125, vh - trayTop - 36);
+        const trayW = Math.min(vw - 24, 680);
+        const trayLeft = (vw - trayW) / 2;
+
+        for (const p of gridState.pieces) {
+          let pMinX = Infinity, pMinY = Infinity, pMaxX = -Infinity, pMaxY = -Infinity;
+          const centers = [];
+          for (const cell of p.cells) {
+            const rr = p.solutionRow + cell.r, cc = p.solutionCol + cell.c;
+            for (const v of getCellVertices(type, rr, cc, u)) {
+              if (v.x < pMinX) pMinX = v.x; if (v.y < pMinY) pMinY = v.y;
+              if (v.x > pMaxX) pMaxX = v.x; if (v.y > pMaxY) pMaxY = v.y;
+            }
+            centers.push(getCellCentroid(type, rr, cc, u));
+          }
+          p.solCenterX = (pMinX + pMaxX) / 2;
+          p.solCenterY = (pMinY + pMaxY) / 2;
+          p.localW = pMaxX - pMinX;
+          p.localH = pMaxY - pMinY;
+
+          let best = centers[0], bestD = Infinity;
+          for (const cc of centers) {
+            const d = Math.hypot(cc.x - p.solCenterX, cc.y - p.solCenterY);
+            if (d < bestD) { bestD = d; best = cc; }
+          }
+          p.faceOffsetX = best.x - p.solCenterX;
+          p.faceOffsetY = best.y - p.solCenterY;
+        }
+
+        const count = gridState.pieces.length;
+        const row1 = Math.ceil(count / 2);
+        const row2 = count - row1;
+        gridState.pieces.forEach((p, i) => {
+          const isR1 = i < row1;
+          const colIdx = isR1 ? i : i - row1;
+          const colsInRow = isR1 ? row1 : row2;
+          const cellW = trayW / colsInRow;
+          p.homeX = trayLeft + cellW * (colIdx + 0.5);
+          p.homeY = row2 > 0 ? trayTop + (isR1 ? trayH * 0.28 : trayH * 0.76) : trayTop + trayH * 0.48;
+
+          if (p.placed) {
+            const pos = getGridBoardCenter(p, p.placedRow, p.placedCol);
+            p.x = pos.x; p.y = pos.y; p.scale = 1; p.targetScale = 1;
+          } else {
+            p.x = p.homeX; p.y = p.homeY; p.scale = gridState.trayScale; p.targetScale = gridState.trayScale;
+          }
+        });
+      }
+
+      function getGridBoardCenter(piece, row, col) {
+        const dr = row - piece.solutionRow, dc = col - piece.solutionCol;
+        if (gridState.level.type === 'square') {
+          return {
+            x: gridState.boardOriginX + piece.solCenterX + dc * gridState.unitSize,
+            y: gridState.boardOriginY + piece.solCenterY + dr * gridState.unitSize
+          };
+        }
+        return {
+          x: gridState.boardOriginX + piece.solCenterX + dc * (gridState.unitSize / 2),
+          y: gridState.boardOriginY + piece.solCenterY + dr * gridState.triH
+        };
+      }
+
+      function canPlaceGridPiece(piece, row, col) {
+        const lvl = gridState.level;
+        const rows = lvl.grid.length, cols = lvl.grid[0].length;
+        if (lvl.type === 'triangle') {
+          if ((((row + col) % 2) + 2) % 2 !== piece.originParity) return false;
+        }
+        for (const cell of piece.cells) {
+          const r = row + cell.r, c = col + cell.c;
+          if (r < 0 || r >= rows || c < 0 || c >= cols) return false;
+          if (gridState.boardState[r][c] !== -1) return false;
+        }
+        return true;
+      }
+
+      function getNearestGridPlacement(piece, sx, sy) {
+        const dx = sx - (gridState.boardOriginX + piece.solCenterX);
+        const dy = sy - (gridState.boardOriginY + piece.solCenterY);
+        if (gridState.level.type === 'square') {
+          return {
+            row: piece.solutionRow + Math.round(dy / gridState.unitSize),
+            col: piece.solutionCol + Math.round(dx / gridState.unitSize)
+          };
+        }
+        const dr = Math.round(dy / gridState.triH);
+        const rawDc = dx / (gridState.unitSize / 2);
+        let dc = Math.round(rawDc);
+        if ((((dr + dc) % 2) + 2) % 2 !== 0) {
+          const up = Math.ceil(rawDc), down = Math.floor(rawDc);
+          dc = ((((dr + up) % 2) + 2) % 2 === 0 && Math.abs(rawDc - up) <= Math.abs(rawDc - down)) ? up : down;
+        }
+        return { row: piece.solutionRow + dr, col: piece.solutionCol + dc };
+      }
+
+      // ---------- تحميل مستوى المضلعات (تانغرام ومونتيسوري) ----------
+      function loadPolyLevel(lvl) {
+        polyState.level = lvl;
+        polyState.activePiece = null;
+        polyState.selectedPiece = null;
+        polyState.hint = { slotIdx: -1, endTime: 0 };
+
+        modeBadge.textContent = lvl.badge;
+        modeBadge.className = 'mode-badge tangram';
+        const needsRot = lvl.pieces.some(p => (p.initRot || 0) !== 0);
+        tipBanner.textContent = needsRot
+          ? 'انقر نقرة سريعة على أي قطعة (أو زر تدوير 🔄) لتدويرها قبل وضعها!'
+          : 'اسحب القطع إلى الإطار الخشبي • انقر على القطع المثبتة لتضحك! 😄';
+
+        polyState.slots = lvl.pieces.map((spec, i) => {
+          const center = polyCentroid(spec.pts);
+          return {
+            idx: i,
+            pts: spec.pts,
+            center,
+            localPts: spec.pts.map(([x, y]) => [x - center[0], y - center[1]]),
+            occupiedBy: null,
+            centerPx: [0, 0],
+            ptsPx: []
+          };
+        });
+
+        const order = lvl.pieces.map((_, i) => i).sort(() => Math.random() - 0.5);
+        polyState.pieces = order.map(origIdx => {
+          const spec = lvl.pieces[origIdx];
+          const center = polyCentroid(spec.pts);
+          const localPts = spec.pts.map(([x, y]) => [x - center[0], y - center[1]]);
+          const initAng = (spec.initRot || 0) * lvl.rotateStep;
+          return {
+            id: origIdx,
+            color: spec.color,
+            localPts,
+            innerR: minDistToEdges(0, 0, localPts),
+            x: 0, y: 0, homeX: 0, homeY: 0, hasMoved: false,
+            angle: initAng, visualAngle: initAng,
+            placed: false, slotIdx: -1,
+            emotion: 'idle', emotionUntil: 0,
+            lastInteract: performance.now(),
+            nextBlink: performance.now() + 1000 + Math.random() * 2500,
+            blinkEnd: 0,
+            popScale: 1,
+            phase: Math.random() * Math.PI * 2,
+            swing: 0, swingVel: 0
+          };
+        });
+
+        computePolyLayout();
+        polyState.pieces.forEach(p => { p.x = p.homeX; p.y = p.homeY; });
+      }
+
+      function computePolyLayout() {
+        const lvl = polyState.level;
+        if (!lvl) return;
+        const b = polyBounds(lvl.boardPoly);
+        const topSafe = 74;
+        const availH = vh - topSafe - 36;
+        const isWide = vw > 820 && vw > availH * 1.15;
+
+        let areaW, areaH, cx, cy;
+        if (isWide) {
+          areaW = vw * 0.48; areaH = availH * 0.82;
+          cx = vw * 0.72; cy = topSafe + availH * 0.5;
+        } else {
+          areaW = vw * 0.86; areaH = availH * 0.5;
+          cx = vw * 0.5; cy = topSafe + availH * 0.28;
+        }
+
+        const scale = Math.min(areaW / (b.w + 0.75), areaH / (b.h + 0.75));
+        const ox = cx - (b.minX + b.w / 2) * scale;
+        const oy = cy - (b.minY + b.h / 2) * scale;
+
+        polyState.boardTransform = {
+          ox, oy, scale,
+          boardPolyPx: lvl.boardPoly.map(([x, y]) => [ox + x * scale, oy + y * scale])
+        };
+
+        polyState.slots.forEach(s => {
+          s.centerPx = [ox + s.center[0] * scale, oy + s.center[1] * scale];
+          s.ptsPx = s.pts.map(([x, y]) => [ox + x * scale, oy + y * scale]);
+        });
+
+        const cols = isWide ? 2 : Math.min(4, Math.max(3, Math.ceil(polyState.pieces.length / 2)));
+        const rows = Math.ceil(polyState.pieces.length / cols);
+
+        polyState.pieces.forEach((p, i) => {
+          if (p.placed && p.slotIdx >= 0) {
+            const sl = polyState.slots[p.slotIdx];
+            p.x = sl.centerPx[0]; p.y = sl.centerPx[1];
+          }
+          const col = i % cols, row = Math.floor(i / cols);
+          if (isWide) {
+            const trayW = vw * 0.44 - 36;
+            p.homeX = 28 + ((col + 0.5) / cols) * trayW;
+            p.homeY = topSafe + 20 + ((row + 0.5) / rows) * (availH - 40);
+          } else {
+            const trayY = topSafe + availH * 0.57;
+            const trayH = availH * 0.41;
+            p.homeX = 12 + ((col + 0.5) / cols) * (vw - 24);
+            p.homeY = trayY + ((row + 0.5) / rows) * trayH;
+          }
+          if (!p.placed && p !== polyState.activePiece && !p.hasMoved) {
+            p.x = p.homeX; p.y = p.homeY;
+          }
+        });
+      }
+
+      function getPolyWorldPts(piece, useVisual = false) {
+        const ang = useVisual ? piece.visualAngle : piece.angle;
+        const s = polyState.boardTransform.scale * (piece.placed ? 1 : (piece === polyState.activePiece ? 1 : 0.72));
+        return piece.localPts.map(pt => {
+          const [rx, ry] = rotatePt(pt, ang);
+          return [piece.x + rx * s, piece.y + ry * s];
+        });
+      }
+
+      function polygonsMatch(localA, angA, localB) {
+        if (localA.length !== localB.length) return false;
+        const rotA = localA.map(pt => rotatePt(pt, angA));
+        const used = new Array(localB.length).fill(false);
+        for (const [ax, ay] of rotA) {
+          let found = false;
+          for (let j = 0; j < localB.length; j++) {
+            if (!used[j] && Math.hypot(ax - localB[j][0], ay - localB[j][1]) < 0.14) {
+              used[j] = true; found = true; break;
+            }
+          }
+          if (!found) return false;
+        }
+        return true;
+      }
+
+      function findMatchingPolySlot(piece) {
+        const snapDist = polyState.boardTransform.scale * 0.58;
+        let best = null, bestD = Infinity;
+        for (const sl of polyState.slots) {
+          if (sl.occupiedBy !== null && sl.occupiedBy !== piece.id) continue;
+          const d = Math.hypot(piece.x - sl.centerPx[0], piece.y - sl.centerPx[1]);
+          if (d < snapDist && d < bestD && polygonsMatch(piece.localPts, piece.angle, sl.localPts)) {
+            best = sl; bestD = d;
+          }
+        }
+        return best;
+      }
+
+      function rotatePolyPiece(p) {
+        if (!p || p.placed || isWin) return;
+        p.angle = (p.angle + polyState.level.rotateStep) % (Math.PI * 2);
+        p.popScale = 1.12;
+        p.lastInteract = performance.now();
+        SFX.rotate();
+      }
+
+      // ==================== المشاعر والفوز والقصاصات ====================
+      function setEmotion(piece, emo, durationMs = 0) {
+        piece.emotion = emo;
+        piece.emotionUntil = durationMs > 0 ? performance.now() + durationMs : 0;
+        if (emo === 'laugh') piece.popScale = 1.12;
+      }
+
+      function triggerWin() {
+        isWin = true;
+        progress[activeGameKey].add(currentLevelIdx);
+        updateHubProgress();
+        SFX.win();
+
+        const list = GAMES[activeGameKey].engine === 'grid' ? gridState.pieces : polyState.pieces;
+        list.forEach(p => setEmotion(p, 'laugh', 0));
+
+        confetti = [];
+        for (let i = 0; i < 95; i++) {
+          confetti.push({
+            x: vw / 2 + (Math.random() - 0.5) * 180,
+            y: vh * 0.36,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -Math.random() * 12 - 4,
+            size: Math.random() * 8 + 5,
+            color: PALETTE[i % PALETTE.length].main,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            life: 1
+          });
+        }
+
+        const total = GAMES[activeGameKey].levels.length;
+        setTimeout(() => {
+          if (!activeGameKey) return;
+          if (currentLevelIdx === total - 1) {
+            winTitle.textContent = 'بطل اللعبة! 🏆';
+            winSub.textContent = `أكملت جميع مستويات «${GAMES[activeGameKey].title}» بنجاح باهر!`;
+            btnNextLevel.textContent = 'العب من جديد ↺';
+          } else {
+            winTitle.textContent = 'أحسنت! 🌟';
+            winSub.textContent = `أتممت المستوى ${toArabicDigits(currentLevelIdx + 1)} ببراعة، جميع الشخصيات سعيدة جداً!`;
+            btnNextLevel.textContent = 'المستوى التالي ⬅';
+          }
+          winModal.classList.add('show');
+        }, 780);
+      }
+
+      // ==================== أحداث اللمس والماوس ====================
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!activeGameKey || isWin) return;
+        SFX.ensure();
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        pointerPos = { x: px, y: py };
+
+        if (GAMES[activeGameKey].engine === 'grid') {
+          const ordered = [...gridState.pieces].sort((a, b) => (a.placed === b.placed ? 0 : a.placed ? -1 : 1));
+          let hit = null;
+          for (const p of ordered) {
+            const halfW = (p.localW * p.scale) / 2 + 12;
+            const halfH = (p.localH * p.scale) / 2 + 12;
+            if (Math.abs(px - p.x) <= halfW && Math.abs(py - p.y) <= halfH) { hit = p; break; }
+          }
+          if (!hit) return;
+
+          e.preventDefault();
+          canvas.setPointerCapture(e.pointerId);
+          SFX.pickup();
+          gridState.hint = null;
+          hit.lastInteract = performance.now();
+
+          const wasPlaced = hit.placed, prevRow = hit.placedRow, prevCol = hit.placedCol;
+          if (wasPlaced) {
+            for (const cell of hit.cells) {
+              gridState.boardState[prevRow + cell.r][prevCol + cell.c] = -1;
+            }
+            hit.placed = false; hit.placedRow = null; hit.placedCol = null;
+          }
+
+          hit.targetScale = 1;
+          setEmotion(hit, 'smile', 0);
+
+          gridState.drag = {
+            piece: hit, pointerId: e.pointerId,
+            wasPlaced, prevRow, prevCol,
+            touchOffsetY: e.pointerType === 'touch' ? -46 : 0,
+            startX: px, startY: py, lastX: px, lastY: py,
+            lastTime: performance.now(), startTime: performance.now(),
+            scaredPlayed: false, hoverRow: null, hoverCol: null, canPlace: false
+          };
+          updateGridDrag(px, py);
+        } else {
+          // محرك المضلعات (تانغرام ومونتيسوري)
+          let hit = null;
+          for (let i = polyState.pieces.length - 1; i >= 0; i--) {
+            const p = polyState.pieces[i];
+            if (pointInPoly(px, py, getPolyWorldPts(p, true))) { hit = p; break; }
+          }
+          if (!hit) { polyState.selectedPiece = null; return; }
+          if (e.button === 2) { polyState.selectedPiece = hit; rotatePolyPiece(hit); return; }
+
+          e.preventDefault();
+          canvas.setPointerCapture(e.pointerId);
+          polyState.selectedPiece = hit;
+          polyState.activePiece = hit;
+          polyState.pieces.splice(polyState.pieces.indexOf(hit), 1);
+          polyState.pieces.push(hit);
+          hit.lastInteract = performance.now();
+
+          polyState.dragOffset = { x: px - hit.x, y: py - hit.y };
+          polyState.dragStartPos = { x: px, y: py };
+          polyState.lastPointerPos = { x: px, y: py };
+          polyState.dragStartTime = performance.now();
+          SFX.pickup();
+        }
+      });
+
+      function updateGridDrag(px, py) {
+        const d = gridState.drag;
+        const p = d.piece;
+        p.x = px;
+        p.y = py + d.touchOffsetY;
+
+        const now = performance.now();
+        const dt = Math.max(16, now - d.lastTime);
+        const speed = Math.hypot(px - d.lastX, py - d.lastY) / dt;
+        d.lastX = px; d.lastY = py; d.lastTime = now;
+
+        const nearest = getNearestGridPlacement(p, p.x, p.y);
+        const overBoard =
+          p.x >= gridState.boardOriginX + gridState.boardBounds.minX - gridState.unitSize * 0.6 &&
+          p.x <= gridState.boardOriginX + gridState.boardBounds.maxX + gridState.unitSize * 0.6 &&
+          p.y >= gridState.boardOriginY + gridState.boardBounds.minY - gridState.unitSize * 0.6 &&
+          p.y <= gridState.boardOriginY + gridState.boardBounds.maxY + gridState.unitSize * 0.6;
+
+        if (canPlaceGridPiece(p, nearest.row, nearest.col)) {
+          d.hoverRow = nearest.row; d.hoverCol = nearest.col; d.canPlace = true;
+          if (speed > 1.5) setEmotion(p, 'scared', 0);
+          else { setEmotion(p, 'smile', 0); d.scaredPlayed = false; }
+        } else {
+          d.hoverRow = null; d.hoverCol = null; d.canPlace = false;
+          if (speed > 1.15 || overBoard || now - d.startTime > 2400) {
+            if (p.emotion !== 'scared') {
+              setEmotion(p, 'scared', 0);
+              if (!d.scaredPlayed) { SFX.scared(); d.scaredPlayed = true; }
+            }
+          }
+        }
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!activeGameKey) return;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        pointerPos = { x: px, y: py };
+
+        if (GAMES[activeGameKey].engine === 'grid') {
+          if (!gridState.drag || e.pointerId !== gridState.drag.pointerId) return;
+          e.preventDefault();
+          updateGridDrag(px, py);
+        } else {
+          const p = polyState.activePiece;
+          if (!p) return;
+          e.preventDefault();
+          const dx = px - polyState.lastPointerPos.x;
+          const dy = py - polyState.lastPointerPos.y;
+          const speed = Math.hypot(dx, dy);
+          polyState.lastPointerPos = { x: px, y: py };
+
+          const movedDist = Math.hypot(px - polyState.dragStartPos.x, py - polyState.dragStartPos.y);
+          if (p.placed && movedDist > 10) {
+            if (p.slotIdx >= 0) { polyState.slots[p.slotIdx].occupiedBy = null; p.slotIdx = -1; }
+            p.placed = false;
+            setEmotion(p, 'cry', 1500);
+            SFX.cry();
+          }
+
+          if (!p.placed) {
+            p.x = px - polyState.dragOffset.x;
+            p.y = py - polyState.dragOffset.y;
+            p.hasMoved = true;
+            p.swingVel += Math.max(-24, Math.min(24, dx * 0.45));
+
+            const overBoard = pointInPoly(p.x, p.y, polyState.boardTransform.boardPolyPx);
+            const match = findMatchingPolySlot(p);
+            if (match) setEmotion(p, 'smile', 0);
+            else if (speed > 26) {
+              if (p.emotion !== 'scared') { setEmotion(p, 'scared', 900); SFX.scared(); }
+            } else if (overBoard && p.emotion !== 'scared' && p.emotion !== 'cry') {
+              setEmotion(p, 'scared', 500);
+            }
+          }
+        }
+      });
+
+      function onPointerUp(e) {
+        if (!activeGameKey) return;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        if (GAMES[activeGameKey].engine === 'grid') {
+          const d = gridState.drag;
+          if (!d || e.pointerId !== d.pointerId) return;
+          const p = d.piece;
+          const moved = Math.hypot(px - d.startX, py - d.startY);
+          p.lastInteract = performance.now();
+
+          if (d.wasPlaced && moved < 10) {
+            placeGridPiece(p, d.prevRow, d.prevCol);
+            setEmotion(p, 'laugh', 1500);
+            SFX.laugh();
+          } else if (d.canPlace) {
+            placeGridPiece(p, d.hoverRow, d.hoverCol);
+            setEmotion(p, 'laugh', 1650);
+            SFX.place();
+            setTimeout(() => SFX.laugh(), 75);
+            if (gridState.boardState.every(r => r.every(v => v !== -1))) triggerWin();
+          } else {
+            p.targetScale = gridState.trayScale;
+            setEmotion(p, 'cry', 3000);
+            SFX.cry();
+          }
+          gridState.drag = null;
+        } else {
+          const p = polyState.activePiece;
+          if (!p) return;
+          polyState.activePiece = null;
+          const elapsed = performance.now() - polyState.dragStartTime;
+          const moved = Math.hypot(px - polyState.dragStartPos.x, py - polyState.dragStartPos.y);
+          p.lastInteract = performance.now();
+
+          if (elapsed < 260 && moved < 10) {
+            if (p.placed) { setEmotion(p, 'laugh', 1500); SFX.laugh(); }
+            else rotatePolyPiece(p);
+            return;
+          }
+          if (p.placed) return;
+
+          const match = findMatchingPolySlot(p);
+          if (match) {
+            p.placed = true; p.slotIdx = match.idx; match.occupiedBy = p.id;
+            p.x = match.centerPx[0]; p.y = match.centerPx[1];
+            setEmotion(p, 'laugh', 1800);
+            SFX.place();
+            setTimeout(() => SFX.laugh(), 80);
+            if (polyState.pieces.every(pc => pc.placed)) triggerWin();
+          } else {
+            const overBoard = pointInPoly(p.x, p.y, polyState.boardTransform.boardPolyPx);
+            if (overBoard) {
+              p.hasMoved = false; p.x = p.homeX; p.y = p.homeY;
+              setEmotion(p, 'cry', 2400);
+              SFX.cry();
+            } else {
+              p.x = Math.max(40, Math.min(vw - 40, p.x));
+              p.y = Math.max(90, Math.min(vh - 45, p.y));
+              setEmotion(p, 'idle', 0);
+            }
+          }
+        }
+      }
+
+      function placeGridPiece(p, row, col) {
+        p.placed = true; p.placedRow = row; p.placedCol = col;
+        for (const cell of p.cells) gridState.boardState[row + cell.r][col + cell.c] = p.id;
+        const pos = getGridBoardCenter(p, row, col);
+        p.x = pos.x; p.y = pos.y; p.targetScale = 1; p.popScale = 1.14;
+      }
+
+      canvas.addEventListener('pointerup', onPointerUp);
+      canvas.addEventListener('pointercancel', onPointerUp);
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      // اختصار لوحة المفاتيح للتدوير في لعبة التانغرام
+      window.addEventListener('keydown', (e) => {
+        if (activeGameKey === 'tangram' && (e.key === 'r' || e.key === 'R' || e.key === ' ')) {
+          const target = polyState.activePiece || polyState.selectedPiece;
+          if (target && !target.placed) { e.preventDefault(); rotatePolyPiece(target); }
+        }
+      });
+
+      // ==================== رسم الوجه الموحد (٥ مشاعر + رمش + دموع) ====================
+      function drawCuteFace(piece, now, scaleFactor, offsetX = 0, offsetY = 0) {
+        const isBlinking = now < piece.blinkEnd;
+        const emo = piece.emotion;
+
+        ctx.save();
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scaleFactor, scaleFactor);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (emo === 'laugh') {
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-13, -1); ctx.quadraticCurveTo(-8.5, -7.5, -4, -1);
+          ctx.moveTo(4, -1); ctx.quadraticCurveTo(8.5, -7.5, 13, -1);
+          ctx.stroke();
+
+          ctx.fillStyle = '#5c1f1f';
+          ctx.beginPath();
+          ctx.moveTo(-6.5, 3); ctx.quadraticCurveTo(0, 13, 6.5, 3); ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = '#ff758f';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-3, 8); ctx.quadraticCurveTo(0, 10.5, 3, 8);
+          ctx.stroke();
+
+          drawCheeks(0.65);
+        } else if (emo === 'scared') {
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.moveTo(-13, -8.5); ctx.quadraticCurveTo(-8.5, -11, -4.5, -7.5);
+          ctx.moveTo(13, -8.5); ctx.quadraticCurveTo(8.5, -11, 4.5, -7.5);
+          ctx.stroke();
+
+          for (const ex of [-8.5, 8.5]) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(ex, -1.5, 5.6, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#2d1e12'; ctx.lineWidth = 1.2; ctx.stroke();
+            ctx.fillStyle = '#2d1e12';
+            ctx.beginPath(); ctx.arc(ex + Math.sin(now * 0.04) * 1.1, -1.5, 1.7, 0, Math.PI * 2); ctx.fill();
+          }
+
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(-5, 7); ctx.quadraticCurveTo(-2.5, 4.5, 0, 7); ctx.quadraticCurveTo(2.5, 9.5, 5, 7);
+          ctx.stroke();
+        } else if (emo === 'cry') {
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.moveTo(-13, -6.5); ctx.quadraticCurveTo(-8.5, -9, -4.5, -5);
+          ctx.moveTo(13, -6.5); ctx.quadraticCurveTo(8.5, -9, 4.5, -5);
+          ctx.stroke();
+
+          drawOpenEyes(isBlinking, 0.5);
+
+          const t1 = (now * 0.0014) % 1;
+          const t2 = (now * 0.0014 + 0.5) % 1;
+          drawTear(-10.5, 2 + t1 * 14, 1 - t1);
+          drawTear(10.5, 2 + t2 * 14, 1 - t2);
+
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-4.5, 9); ctx.quadraticCurveTo(0, 4.2, 4.5, 9);
+          ctx.stroke();
+        } else if (emo === 'smile') {
+          drawOpenEyes(isBlinking, 0);
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 2.3;
+          ctx.beginPath();
+          ctx.moveTo(-5.5, 4.5); ctx.quadraticCurveTo(0, 9.5, 5.5, 4.5);
+          ctx.stroke();
+          drawCheeks(0.55);
+        } else {
+          drawOpenEyes(isBlinking, -0.8);
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-3.5, 5.5); ctx.quadraticCurveTo(0, 7.5, 3.5, 5.5);
+          ctx.stroke();
+          drawCheeks(0.38);
+        }
+
+        ctx.restore();
+      }
+
+      function drawOpenEyes(isBlinking, py) {
+        if (isBlinking) {
+          ctx.strokeStyle = '#2d1e12';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(-13, -1.5); ctx.lineTo(-4, -1.5);
+          ctx.moveTo(4, -1.5); ctx.lineTo(13, -1.5);
+          ctx.stroke();
+          return;
+        }
+        for (const ex of [-8.5, 8.5]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ex, -2, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2d1e12';
+          ctx.beginPath(); ctx.arc(ex, -2 + py, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ex - 1.1, -3.2 + py, 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      function drawCheeks(alpha) {
+        ctx.fillStyle = `rgba(255, 77, 109, ${alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(-14, 4.2, 3.6, 2.1, 0, 0, Math.PI * 2);
+        ctx.ellipse(14, 4.2, 3.6, 2.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawTear(x, y, alpha) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha * 1.4));
+        ctx.fillStyle = '#5cc8ff';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x - 2.6, y + 4, x, y + 6);
+        ctx.quadraticCurveTo(x + 2.6, y + 4, x, y);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ==================== رسم وضع الشبكة (المكعبات / مربعات ومثلثات) ====================
+      function renderGridGame(now) {
+        const lvl = gridState.level;
+        if (!lvl) return;
+        const rows = lvl.grid.length, cols = lvl.grid[0].length, type = lvl.type, u = gridState.unitSize;
+
+        // ١. رسم اللوحة الخشبية
+        const pad = 18;
+        const bx = gridState.boardOriginX + gridState.boardBounds.minX - pad;
+        const by = gridState.boardOriginY + gridState.boardBounds.minY - pad;
+        const bw = gridState.boardBounds.w + pad * 2;
+        const bh = gridState.boardBounds.h + pad * 2;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(56, 42, 24, 0.28)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 12;
+        ctx.fillStyle = '#8c581e';
+        roundRect(bx, by + 10, bw, bh, 24);
+        ctx.fill();
+        ctx.restore();
+
+        const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        grad.addColorStop(0, '#eab573');
+        grad.addColorStop(0.5, '#d99b52');
+        grad.addColorStop(1, '#c48339');
+        ctx.fillStyle = grad;
+        roundRect(bx, by, bw, bh, 24);
+        ctx.fill();
+
+        // مسامير الزوايا
+        [[bx + 11, by + 11], [bx + bw - 11, by + 11], [bx + 11, by + bh - 11], [bx + bw - 11, by + bh - 11]].forEach(([px, py]) => {
+          ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#b5732e'; ctx.fill();
+          ctx.beginPath(); ctx.arc(px - 1, py - 1, 2, 0, Math.PI * 2); ctx.fillStyle = '#f5c88c'; ctx.fill();
+        });
+
+        // خلايا التجويف الكريمي
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (lvl.grid[r][c] === -1) continue;
+            const verts = getCellVertices(type, r, c, u).map(v => ({
+              x: v.x + gridState.boardOriginX, y: v.y + gridState.boardOriginY
+            }));
+            drawPolygon(verts);
+            ctx.fillStyle = '#f6efe2';
+            ctx.fill();
+            ctx.strokeStyle = '#dfd0b6';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+        }
+
+        // التلميح
+        if (gridState.hint && now < gridState.hint.endTime) {
+          const hp = gridState.pieces.find(p => p.id === gridState.hint.pieceId);
+          if (hp) {
+            const pulse = 0.4 + 0.35 * Math.sin(now * 0.01);
+            for (const cell of hp.cells) {
+              const verts = getCellVertices(type, hp.solutionRow + cell.r, hp.solutionCol + cell.c, u).map(v => ({
+                x: v.x + gridState.boardOriginX, y: v.y + gridState.boardOriginY
+              }));
+              drawPolygon(verts);
+              ctx.fillStyle = `rgba(255, 210, 63, ${pulse})`; ctx.fill();
+              ctx.strokeStyle = 'rgba(235, 138, 14, 0.9)'; ctx.lineWidth = 2.5; ctx.stroke();
+            }
+          }
+        }
+
+        // معاينة مكان التثبيت الصالح
+        if (gridState.drag && gridState.drag.canPlace) {
+          const d = gridState.drag;
+          for (const cell of d.piece.cells) {
+            const verts = getCellVertices(type, d.hoverRow + cell.r, d.hoverCol + cell.c, u).map(v => ({
+              x: v.x + gridState.boardOriginX, y: v.y + gridState.boardOriginY
+            }));
+            drawPolygon(verts);
+            ctx.fillStyle = 'rgba(72, 214, 155, 0.45)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(34, 168, 114, 0.85)'; ctx.lineWidth = 2.5; ctx.stroke();
+          }
+        }
+
+        // تحديث ورسم القطع
+        let someoneCried = false;
+        for (const p of gridState.pieces) {
+          const isDragging = gridState.drag && gridState.drag.piece === p;
+          if (!p.placed && !isDragging) {
+            p.x += (p.homeX - p.x) * 0.18;
+            p.y += (p.homeY - p.y) * 0.18;
+          }
+          p.scale += (p.targetScale - p.scale) * 0.22;
+          p.popScale += (1 - p.popScale) * 0.2;
+
+          if (p.emotionUntil > 0 && now >= p.emotionUntil && !isDragging && !isWin) {
+            p.emotionUntil = 0;
+            p.emotion = p.placed ? 'smile' : 'idle';
+          }
+          if (now >= p.nextBlink) {
+            p.blinkEnd = now + 135;
+            p.nextBlink = now + 1800 + Math.random() * 3200;
+          }
+          if (!isWin && !gridState.drag && !p.placed && p.emotion === 'idle' && !someoneCried && now - p.lastInteract >= 12000) {
+            setEmotion(p, 'cry', 0);
+            SFX.cry();
+            p.lastInteract = now;
+            someoneCried = true;
+          }
+        }
+
+        const placed = gridState.pieces.filter(p => p.placed && (!gridState.drag || gridState.drag.piece !== p));
+        const inTray = gridState.pieces.filter(p => !p.placed && (!gridState.drag || gridState.drag.piece !== p));
+        placed.forEach(p => drawGridPiece(p, now));
+        inTray.forEach(p => drawGridPiece(p, now));
+        if (gridState.drag) drawGridPiece(gridState.drag.piece, now);
+      }
+
+      function drawGridPiece(piece, now) {
+        const isDragging = gridState.drag && gridState.drag.piece === piece;
+        const type = gridState.level.type, u = gridState.unitSize;
+        const s = piece.scale * piece.popScale;
+        const bevel = Math.max(5, u * 0.13);
+
+        let ox = 0, oy = 0, rot = 0;
+        if (!piece.placed && !isDragging) oy = Math.sin(now * 0.003 + piece.phase) * 4;
+        if (isWin) oy = -Math.abs(Math.sin(now * 0.007 + piece.phase)) * 12;
+        if (piece.emotion === 'scared') {
+          ox = Math.sin(now * 0.06) * 2.2;
+          oy += Math.cos(now * 0.05) * 1.5;
+          rot = Math.sin(now * 0.05) * 0.04;
+        } else if (piece.emotion === 'laugh') {
+          oy += Math.sin(now * 0.024) * 3;
+        }
+
+        ctx.save();
+        ctx.translate(piece.x + ox, piece.y + oy);
+        ctx.rotate(rot);
+        ctx.scale(s, s);
+
+        if (isDragging) {
+          ctx.shadowColor = 'rgba(45, 35, 20, 0.32)';
+          ctx.shadowBlur = 18; ctx.shadowOffsetY = 14;
+        }
+
+        // الأطراف الطويلة
+        drawGridLimbs(piece, now, isDragging, bevel);
+        ctx.shadowColor = 'transparent';
+
+        // القاعدة الداكنة ثلاثية الأبعاد
+        for (const cell of piece.cells) {
+          const verts = getCellVertices(type, piece.solutionRow + cell.r, piece.solutionCol + cell.c, u).map(v => ({
+            x: v.x - piece.solCenterX, y: v.y - piece.solCenterY + bevel
+          }));
+          drawPolygon(verts);
+          ctx.fillStyle = piece.color.dark; ctx.fill();
+          ctx.strokeStyle = piece.color.dark; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+        }
+
+        // الجسم الرئيسي
+        for (const cell of piece.cells) {
+          const verts = getCellVertices(type, piece.solutionRow + cell.r, piece.solutionCol + cell.c, u).map(v => ({
+            x: v.x - piece.solCenterX, y: v.y - piece.solCenterY
+          }));
+          drawPolygon(verts);
+          ctx.fillStyle = piece.color.main; ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.26)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
+        }
+
+        const faceScale = (u / 52) * (type === 'triangle' ? 0.78 : 0.96);
+        drawCuteFace(piece, now, faceScale, piece.faceOffsetX, piece.faceOffsetY);
+
+        ctx.restore();
+      }
+
+      function drawGridLimbs(piece, now, isDragging, bevel) {
+        const showLegs = !piece.placed;
+        const showArms = !piece.placed || piece.emotion === 'laugh' || isWin;
+        const fs = gridState.unitSize / 52;
+        ctx.lineCap = 'round';
+
+        if (showLegs) {
+          const legY = piece.localH / 2 + bevel - 4;
+          const spread = Math.min(piece.localW * 0.26, 22 * fs);
+          const len = 16 * fs;
+          const sw = isDragging ? Math.sin(now * 0.018) * 7 * fs : Math.sin(now * 0.004 + piece.phase) * 2 * fs;
+
+          ctx.strokeStyle = piece.color.dark; ctx.lineWidth = 5.5 * fs;
+          ctx.beginPath(); ctx.moveTo(-spread, legY - 4); ctx.lineTo(-spread + sw, legY + len); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(spread, legY - 4); ctx.lineTo(spread - sw, legY + len); ctx.stroke();
+
+          ctx.fillStyle = piece.color.stroke;
+          ctx.beginPath(); ctx.ellipse(-spread + sw - 2.5 * fs, legY + len + 1.5 * fs, 5.5 * fs, 3.4 * fs, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(spread - sw + 2.5 * fs, legY + len + 1.5 * fs, 5.5 * fs, 3.4 * fs, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (showArms) {
+          const span = Math.max(piece.localW * 0.36, 20 * fs);
+          const len = 17 * fs;
+          let aL = -0.15, aR = -0.15;
+          if (piece.emotion === 'scared') { aL = -1.05 + Math.sin(now * 0.04) * 0.22; aR = -1.05 - Math.sin(now * 0.04) * 0.22; }
+          else if (piece.emotion === 'laugh' || isWin) { aL = -0.85 + Math.sin(now * 0.025) * 0.38; aR = -0.85 + Math.sin(now * 0.025) * 0.38; }
+          else if (piece.emotion === 'cry') { aL = 0.65; aR = 0.65; }
+          else if (isDragging) { aL = -0.2 + Math.sin(now * 0.018) * 0.45; aR = -0.2 - Math.sin(now * 0.018) * 0.45; }
+
+          const lx0 = piece.faceOffsetX - span * 0.72, ly0 = piece.faceOffsetY + 2 * fs;
+          const lx1 = lx0 - Math.cos(aL) * len, ly1 = ly0 + Math.sin(aL) * len;
+          const rx0 = piece.faceOffsetX + span * 0.72, ry0 = piece.faceOffsetY + 2 * fs;
+          const rx1 = rx0 + Math.cos(aR) * len, ry1 = ry0 + Math.sin(aR) * len;
+
+          ctx.strokeStyle = piece.color.dark; ctx.lineWidth = 4.8 * fs;
+          ctx.beginPath(); ctx.moveTo(lx0, ly0); ctx.quadraticCurveTo((lx0 + lx1) / 2, ly0 + 4 * fs, lx1, ly1); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.quadraticCurveTo((rx0 + rx1) / 2, ry0 + 4 * fs, rx1, ry1); ctx.stroke();
+
+          ctx.fillStyle = piece.color.main; ctx.lineWidth = 1.6 * fs;
+          ctx.beginPath(); ctx.arc(lx1, ly1, 4.3 * fs, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(rx1, ry1, 4.3 * fs, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      // ==================== رسم وضع المضلعات (تانغرام ومونتيسوري) ====================
+      function renderPolyGame(now, dt) {
+        const pts = polyState.boardTransform.boardPolyPx;
+        if (!pts.length) return;
+        const scale = polyState.boardTransform.scale;
+        const pad = Math.max(18, scale * 0.24);
+        const [cx, cy] = polyCentroid(pts);
+        const outerPts = pts.map(([x, y]) => {
+          const dx = x - cx, dy = y - cy, len = Math.hypot(dx, dy) || 1;
+          return [x + (dx / len) * pad * 1.38, y + (dy / len) * pad * 1.38];
+        });
+
+        // الإطار الخشبي
+        ctx.save();
+        ctx.shadowColor = 'rgba(30, 60, 50, 0.28)';
+        ctx.shadowBlur = 22; ctx.shadowOffsetY = 12;
+        ctx.beginPath();
+        outerPts.forEach(([x, y], i) => i ? ctx.lineTo(x, y + 10) : ctx.moveTo(x, y + 10));
+        ctx.closePath();
+        ctx.fillStyle = '#9c6533'; ctx.lineJoin = 'round'; ctx.lineWidth = 14; ctx.strokeStyle = '#9c6533';
+        ctx.stroke(); ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        const grad = ctx.createLinearGradient(cx - 160, cy - 160, cx + 160, cy + 160);
+        grad.addColorStop(0, '#ecc08d'); grad.addColorStop(0.5, '#d99f66'); grad.addColorStop(1, '#c2844b');
+        ctx.beginPath();
+        outerPts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.fillStyle = grad; ctx.lineWidth = 12; ctx.strokeStyle = '#d49a60';
+        ctx.stroke(); ctx.fill();
+
+        // التجويف الكريمي
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.fillStyle = '#f8f2e4'; ctx.fill();
+
+        ctx.save();
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(180, 145, 100, 0.24)'; ctx.lineWidth = 1.2;
+        polyState.slots.forEach(sl => {
+          ctx.beginPath();
+          sl.ptsPx.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+          ctx.closePath(); ctx.stroke();
+        });
+        ctx.restore();
+
+        // تلميح
+        if (polyState.hint.slotIdx >= 0 && now < polyState.hint.endTime) {
+          const sl = polyState.slots[polyState.hint.slotIdx];
+          const pulse = 0.4 + 0.3 * Math.sin(now * 0.008);
+          ctx.beginPath();
+          sl.ptsPx.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+          ctx.closePath();
+          ctx.fillStyle = `rgba(250, 204, 21, ${pulse})`; ctx.fill();
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.stroke();
+        }
+
+        // معاينة التثبيت الصالح
+        if (polyState.activePiece && !polyState.activePiece.placed) {
+          const match = findMatchingPolySlot(polyState.activePiece);
+          if (match) {
+            ctx.beginPath();
+            match.ptsPx.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.28)'; ctx.fill();
+            ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 3; ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // تحديث القطع
+        let someoneCried = false;
+        for (const p of polyState.pieces) {
+          let diff = p.angle - p.visualAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          p.visualAngle += diff * Math.min(1, dt * 15);
+          p.popScale += (1 - p.popScale) * 0.2;
+          p.swingVel += -p.swing * 22 * dt;
+          p.swingVel *= Math.pow(0.08, dt);
+          p.swing += p.swingVel * dt;
+
+          if (p.emotionUntil > 0 && now >= p.emotionUntil && p !== polyState.activePiece && !isWin) {
+            p.emotionUntil = 0;
+            p.emotion = p.placed ? 'smile' : 'idle';
+          }
+          if (now >= p.nextBlink) {
+            p.blinkEnd = now + 135;
+            p.nextBlink = now + 1800 + Math.random() * 3200;
+          }
+          if (!isWin && !polyState.activePiece && !p.placed && p.emotion === 'idle' && !someoneCried && now - p.lastInteract >= 12000) {
+            setEmotion(p, 'cry', 0);
+            SFX.cry();
+            p.lastInteract = now;
+            someoneCried = true;
+          }
+        }
+
+        polyState.pieces.filter(p => p.placed).forEach(p => drawPolyPiece(p, now));
+        polyState.pieces.filter(p => !p.placed && p !== polyState.activePiece).forEach(p => drawPolyPiece(p, now));
+        if (polyState.activePiece) drawPolyPiece(polyState.activePiece, now);
+      }
+
+      function drawPolyPiece(piece, now) {
+        const isDragging = piece === polyState.activePiece;
+        const isSelected = piece === polyState.selectedPiece && !piece.placed;
+        const baseScale = polyState.boardTransform.scale * (piece.placed ? 1 : (isDragging ? 1.03 : 0.72));
+        const s = baseScale * piece.popScale;
+        const shakeX = piece.emotion === 'scared' ? Math.sin(now * 0.05) * 3 : 0;
+        const shakeY = piece.emotion === 'scared' ? Math.cos(now * 0.045) * 2 : 0;
+        const liftY = isDragging ? -10 : (isWin ? -Math.abs(Math.sin(now * 0.007 + piece.phase)) * 10 : 0);
+
+        ctx.save();
+        ctx.translate(piece.x + shakeX, piece.y + shakeY + liftY);
+
+        // الأطراف الطويلة
+        const r = Math.max(14, piece.innerR * s * 0.9);
+        const darkCol = shadeColor(piece.color, -42);
+        const handCol = shadeColor(piece.color, -18);
+        ctx.strokeStyle = darkCol; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3.2, r * 0.14);
+
+        if (!piece.placed || isWin) {
+          const legLen = Math.max(15, r * 0.85);
+          const sw = isDragging ? Math.max(-0.6, Math.min(0.6, piece.swing * 0.05)) : Math.sin(now * 0.004 + piece.phase) * 0.08;
+          [[-1, sw], [1, -sw]].forEach(([side, ang]) => {
+            const sx = side * r * 0.42, sy = r * 0.62;
+            const ex = sx + Math.sin(ang) * legLen, ey = sy + Math.cos(ang) * legLen;
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.fillStyle = handCol;
+            ctx.beginPath(); ctx.ellipse(ex + side * 2.5, ey + 1, Math.max(4.5, r * 0.17), Math.max(3, r * 0.11), 0, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        if (!piece.placed || piece.emotion === 'laugh' || isWin) {
+          const armLen = Math.max(17, r * 0.92);
+          let aL = Math.PI * 0.85, aR = Math.PI * 0.15;
+          if (piece.emotion === 'laugh' || isWin) {
+            const w = Math.sin(now * 0.016) * 0.5;
+            aL = -Math.PI * 0.72 + w; aR = -Math.PI * 0.28 - w;
+          } else if (piece.emotion === 'scared') {
+            aL = -Math.PI * 0.65; aR = -Math.PI * 0.35;
+          } else if (piece.emotion === 'cry') {
+            aL = Math.PI * 0.68; aR = Math.PI * 0.32;
+          }
+          [[-1, aL], [1, aR]].forEach(([side, ang]) => {
+            const sx = side * r * 0.75, sy = 0;
+            const ex = sx + Math.cos(ang) * armLen, ey = sy + Math.sin(ang) * armLen;
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.fillStyle = handCol;
+            ctx.beginPath(); ctx.arc(ex, ey, Math.max(4, r * 0.15), 0, Math.PI * 2); ctx.fill();
+          });
+        }
+
+        // جسم المضلع ثلاثي الأبعاد
+        const rotPts = piece.localPts.map(pt => {
+          const [rx, ry] = rotatePt(pt, piece.visualAngle);
+          return [rx * s, ry * s];
+        });
+        const depth = piece.placed ? 3 : 6;
+
+        ctx.beginPath();
+        rotPts.forEach(([x, y], i) => i ? ctx.lineTo(x, y + depth) : ctx.moveTo(x, y + depth));
+        ctx.closePath();
+        ctx.fillStyle = shadeColor(piece.color, -38); ctx.fill();
+
+        ctx.beginPath();
+        rotPts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.fillStyle = piece.color; ctx.fill();
+        ctx.lineWidth = isSelected ? 3.5 : 2;
+        ctx.strokeStyle = isSelected ? '#ffffff' : shadeColor(piece.color, 32);
+        ctx.lineJoin = 'round'; ctx.stroke();
+
+        // الوجه
+        const faceScale = Math.min(1.05, Math.max(0.45, (piece.innerR * s) / 26));
+        drawCuteFace(piece, now, faceScale, 0, 0);
+
+        ctx.restore();
+      }
+
+      // ==================== حلقة الرسم الرئيسية (60fps) ====================
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (activeGameKey) {
+          ctx.clearRect(0, 0, vw, vh);
+          if (GAMES[activeGameKey].engine === 'grid') {
+            renderGridGame(now);
+          } else {
+            renderPolyGame(now, dt);
+          }
+
+          // قصاصات الاحتفال
+          for (let i = confetti.length - 1; i >= 0; i--) {
+            const c = confetti[i];
+            c.x += c.vx; c.y += c.vy; c.vy += 0.34; c.rot += c.vRot; c.life -= 0.01;
+            if (c.life <= 0 || c.y > vh + 20) { confetti.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = c.life;
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+            ctx.restore();
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      // ==================== أزرار الشريط العلوي والنوافذ ====================
+      btnHome.addEventListener('click', returnToHub);
+      btnWinHome.addEventListener('click', returnToHub);
+
+      btnLevels.addEventListener('click', () => {
+        if (!activeGameKey) return;
+        const game = GAMES[activeGameKey];
+        levelsModalTitle.textContent = `مستويات ${game.title} 🧩`;
+        levelsGrid.innerHTML = '';
+        game.levels.forEach((lvl, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'level-item' + (i === currentLevelIdx ? ' active' : '');
+          const done = progress[activeGameKey].has(i) ? ' ✅' : '';
+          const icon = game.engine === 'polygon' ? '🔄' : (lvl.type === 'triangle' ? '🔺' : '🟦');
+          btn.innerHTML = `
+            <div class="level-item-info">
+              <span class="level-item-num">المستوى ${toArabicDigits(i + 1)}${done}</span>
+              <span class="level-item-type">${lvl.name}</span>
+            </div>
+            <span class="level-item-icon">${icon}</span>
+          `;
+          btn.addEventListener('click', () => {
+            levelsModal.classList.remove('show');
+            loadLevel(i);
+          });
+          levelsGrid.appendChild(btn);
+        });
+        levelsModal.classList.add('show');
+      });
+
+      btnCloseLevels.addEventListener('click', () => levelsModal.classList.remove('show'));
+
+      btnRotate.addEventListener('click', () => {
+        if (activeGameKey !== 'tangram') return;
+        const target = (polyState.selectedPiece && !polyState.selectedPiece.placed)
+          ? polyState.selectedPiece
+          : polyState.pieces.find(p => !p.placed);
+        if (target) { polyState.selectedPiece = target; rotatePolyPiece(target); }
+      });
+
+      btnHint.addEventListener('click', () => {
+        if (!activeGameKey || isWin) return;
+        SFX.hint();
+        if (GAMES[activeGameKey].engine === 'grid') {
+          let target = gridState.pieces.find(p => !p.placed) ||
+            gridState.pieces.find(p => p.placedRow !== p.solutionRow || p.placedCol !== p.solutionCol);
+          if (target) gridState.hint = { pieceId: target.id, endTime: performance.now() + 2600 };
+        } else {
+          const freeSlot = polyState.slots.find(s => s.occupiedBy === null);
+          if (freeSlot) {
+            polyState.hint = { slotIdx: freeSlot.idx, endTime: performance.now() + 3500 };
+            const mp = polyState.pieces.find(p => !p.placed && p.id === freeSlot.idx);
+            if (mp) { polyState.selectedPiece = mp; setEmotion(mp, 'smile', 2500); mp.popScale = 1.15; }
+          }
+        }
+      });
+
+      btnReset.addEventListener('click', () => {
+        if (!activeGameKey) return;
+        SFX.pickup();
+        loadLevel(currentLevelIdx);
+      });
+
+      btnSound.addEventListener('click', () => {
+        SFX.enabled = !SFX.enabled;
+        soundIcon.textContent = SFX.enabled ? '🔊' : '🔇';
+        btnSound.classList.toggle('muted', !SFX.enabled);
+        if (SFX.enabled) SFX.pickup();
+      });
+
+      btnNextLevel.addEventListener('click', () => {
+        if (!activeGameKey) return;
+        const total = GAMES[activeGameKey].levels.length;
+        loadLevel((currentLevelIdx + 1) % total);
+      });
+
+      function resizeCanvas() {
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(vw * dpr);
+        canvas.height = Math.floor(vh * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (activeGameKey) {
+          if (GAMES[activeGameKey].engine === 'grid') computeGridLayout();
+          else computePolyLayout();
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      updateHubProgress();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>

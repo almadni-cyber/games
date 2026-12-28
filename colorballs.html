@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ملعب الألوان الفيزيائي 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; overflow: hidden; background-color: #0b0b0e; color: #f1f5f9; }
+        input[type="range"] { accent-color: #38bdf8; cursor: pointer; }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+            }
+        }
+    </script>
+</head>
+<body class="w-screen h-screen relative">
+
+    <!-- شريط الأزرار السريعة وزر الإخفاء العلوي -->
+    <div class="absolute top-3 right-3 z-20 flex items-center gap-2 bg-slate-900/85 backdrop-blur-md p-2 rounded-xl border border-slate-700/60 shadow-xl">
+        <button id="quick-red" class="w-9 h-9 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold flex items-center justify-center shadow transition-all active:scale-95" title="كرة حمراء">🔴</button>
+        <button id="quick-green" class="w-9 h-9 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold flex items-center justify-center shadow transition-all active:scale-95" title="كرة خضراء">🟢</button>
+        <button id="quick-blue" class="w-9 h-9 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center shadow transition-all active:scale-95" title="كرة زرقاء">🔵</button>
+        
+        <div class="h-6 w-[1px] bg-slate-700 mx-1"></div>
+
+        <button id="quick-burst" class="px-3 h-9 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1 shadow transition-all active:scale-95" title="إمطار عشوائي">✨ إمطار</button>
+        <button id="quick-wave" class="px-3 h-9 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1 shadow transition-all active:scale-95" title="موجة دفع">💥 دفع</button>
+        <button id="quick-clear" class="px-3 h-9 rounded-lg bg-rose-900/80 hover:bg-rose-800 text-rose-200 text-xs font-semibold flex items-center gap-1 shadow transition-all active:scale-95" title="تفريغ الملعب">🗑️ تفريغ</button>
+
+        <div class="h-6 w-[1px] bg-slate-700 mx-1"></div>
+
+        <button id="toggle-panel" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center shadow transition-all active:scale-95" title="إخفاء/إظهار القائمة">◀</button>
+    </div>
+
+    <!-- لوحة التحكم الجانبية -->
+    <div id="toolbar" class="absolute top-16 right-3 bottom-3 w-80 bg-slate-900/90 backdrop-blur-xl p-4 rounded-2xl border border-slate-700/60 shadow-2xl flex flex-col gap-4 z-10 transition-transform duration-300 overflow-y-auto">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h1 class="text-base font-bold text-sky-400">ملعب الألوان الفيزيائي 3D</h1>
+            <div class="text-xs bg-slate-800 px-2.5 py-1 rounded-full text-slate-300 border border-slate-700">الأجسام: <span id="obj-count" class="font-bold text-white">0</span></div>
+        </div>
+
+        <div>
+            <div class="text-xs font-semibold text-slate-400 mb-2">إضافة كرات ملونة</div>
+            <div class="grid grid-cols-3 gap-2">
+                <button id="add-red" class="py-2.5 bg-red-600/90 hover:bg-red-500 text-white text-xs rounded-xl font-medium shadow transition active:scale-95">أحمر 🔴</button>
+                <button id="add-green" class="py-2.5 bg-green-600/90 hover:bg-green-500 text-white text-xs rounded-xl font-medium shadow transition active:scale-95">أخضر 🟢</button>
+                <button id="add-blue" class="py-2.5 bg-blue-600/90 hover:bg-blue-500 text-white text-xs rounded-xl font-medium shadow transition active:scale-95">أزرق 🔵</button>
+                <button id="add-cyan" class="py-2.5 bg-cyan-600/90 hover:bg-cyan-500 text-white text-xs rounded-xl font-medium shadow transition active:scale-95">سماوي 🌐</button>
+                <button id="add-magenta" class="py-2.5 bg-fuchsia-600/90 hover:bg-fuchsia-500 text-white text-xs rounded-xl font-medium shadow transition active:scale-95">أرجواني 🔮</button>
+                <button id="add-yellow" class="py-2.5 bg-amber-500 hover:bg-amber-400 text-white text-xs rounded-xl font-medium shadow transition active:scale-95">أصفر 🟡</button>
+            </div>
+        </div>
+
+        <button id="add-burst-btn" class="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold rounded-xl shadow-lg transition active:scale-95">✨ إمطار دفعة عشوائية (12 كرة)</button>
+
+        <div class="flex flex-col gap-1.5 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
+            <div class="flex justify-between text-xs text-slate-300">
+                <span>الجاذبية الأرضية (Y)</span>
+                <span id="grav-val" class="font-mono text-sky-400">-9.8 m/s²</span>
+            </div>
+            <input type="range" id="gravity-slider" min="-25" max="0" step="0.5" value="-9.8">
+        </div>
+
+        <div class="flex flex-col gap-1.5 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
+            <div class="flex justify-between text-xs text-slate-300">
+                <span>قوة الارتداد (المرونة)</span>
+                <span id="bounce-val" class="font-mono text-sky-400">0.75</span>
+            </div>
+            <input type="range" id="bounce-slider" min="0" max="1.0" step="0.05" value="0.75">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-auto">
+            <button id="wave-btn" class="py-2.5 bg-amber-600/90 hover:bg-amber-500 text-white text-xs font-semibold rounded-xl shadow transition active:scale-95">💥 موجة دفع</button>
+            <button id="clear-btn" class="py-2.5 bg-rose-900/80 hover:bg-rose-800 text-rose-200 text-xs font-semibold rounded-xl shadow transition active:scale-95">🗑️ تفريغ الملعب</button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed space-y-1">
+            <div>🎨 <b>قواعد الخلط الحقيقية:</b> أحمر + أزرق = بنفسجي، أحمر + أخضر = أصفر، أخضر + أزرق = سماوي.</div>
+            <div>👆 <b>التفاعل:</b> اسحب أي كرة، حرك الكاميرا، أو باعد بين إصبعين للتكبير والتصغير.</div>
+        </div>
+    </div>
+
+    <!-- حاوية الرسم ثلاثي الأبعاد -->
+    <script type="module">
+        import * as THREE from 'three';
+        import * as CANNON from 'cannon-es';
+
+        // --- 1. إعداد مشهد Three.js ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0b0e);
+        scene.fog = new THREE.FogExp2(0x0b0b0e, 0.018);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+        let camTheta = 0, camPhi = Math.PI / 4, camRadius = 26;
+
+        function updateCameraOrbit() {
+            camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+            camera.position.y = camRadius * Math.cos(camPhi);
+            camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+            camera.lookAt(0, 2, 0);
+        }
+        updateCameraOrbit();
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // إضاءة المحيط والمسرح
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+        dirLight.position.set(15, 30, 20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.far = 70;
+        const d = 22;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        // --- 2. إعداد عالم الفيزياء Cannon-es ---
+        const world = new CANNON.World();
+        world.gravity.set(0, -9.8, 0);
+        world.broadphase = new CANNON.SAPBroadphase(world);
+        world.allowSleep = true;
+        world.solver.iterations = 10;
+
+        const physicsMaterial = new CANNON.Material('standard');
+        const contactMaterial = new CANNON.ContactMaterial(physicsMaterial, physicsMaterial, {
+            friction: 0.2,
+            restitution: 0.75
+        });
+        world.addContactMaterial(contactMaterial);
+
+        // --- 3. أرضية الملعب وجدران الاحتواء ---
+        const floorGeo = new THREE.CylinderGeometry(20, 20, 1.2, 48);
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x181822, roughness: 0.7 });
+        const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+        floorMesh.position.y = -0.6;
+        floorMesh.receiveShadow = true;
+        scene.add(floorMesh);
+
+        const gridHelper = new THREE.GridHelper(40, 40, 0x38bdf8, 0x1e293b);
+        gridHelper.position.y = 0.01;
+        scene.add(gridHelper);
+
+        const floorBody = new CANNON.Body({
+            mass: 0,
+            material: physicsMaterial,
+            shape: new CANNON.Cylinder(20, 20, 1.2, 24)
+        });
+        floorBody.position.y = -0.6;
+        world.addBody(floorBody);
+
+        // جدران دائرية مخفية لمنع الكرات من السقوط خارج الملعب
+        const wallShape = new CANNON.Cylinder(20, 20, 10, 24);
+        const wallBody = new CANNON.Body({ mass: 0, material: physicsMaterial, shape: wallShape });
+        wallBody.position.y = 5;
+        // سنكتفي بحدود الملعب الواسعة والجاذبية المستقرة
+
+        // --- 4. إدارة الألوان ونظام الخلط الحقيقي ---
+        const colorDefs = {
+            red:     { rgb: { r: 1, g: 0.1, b: 0.1 }, hex: 0xef4444, name: 'red' },
+            green:   { rgb: { r: 0.1, g: 0.85, b: 0.2 }, hex: 0x22c55e, name: 'green' },
+            blue:    { rgb: { r: 0.1, g: 0.4, b: 1 }, hex: 0x3b82f6, name: 'blue' },
+            cyan:    { rgb: { r: 0.1, g: 0.85, b: 0.9 }, hex: 0x06b6d4, name: 'cyan' },
+            magenta: { rgb: { r: 0.9, g: 0.1, b: 0.9 }, hex: 0xd946ef, name: 'magenta' },
+            yellow:  { rgb: { r: 0.95, g: 0.85, b: 0.1 }, hex: 0xeab308, name: 'yellow' },
+            purple:  { rgb: { r: 0.5, g: 0.1, b: 0.8 }, hex: 0x8b5cf6, name: 'purple' },
+            white:   { rgb: { r: 0.9, g: 0.9, b: 0.9 }, hex: 0xf8fafc, name: 'white' }
+        };
+
+        function getMixedColorKey(name1, name2) {
+            const pair = [name1, name2].sort().join('+');
+            if (pair === 'blue+red') return 'purple';
+            if (pair === 'green+red') return 'yellow';
+            if (pair === 'blue+green') return 'cyan';
+            if (pair === 'blue+magenta' || pair === 'magenta+red') return 'magenta';
+            if (pair === 'cyan+green' || pair === 'blue+cyan') return 'cyan';
+            if (pair === 'green+yellow' || pair === 'red+yellow') return 'yellow';
+            return name2; // لو نفس اللون أو تدرج قريب
+        }
+
+        const objects = [];
+        const sphereGeometry = new THREE.SphereGeometry(1, 32, 32);
+
+        function spawnBall(colorKey, customPos = null) {
+            const def = colorDefs[colorKey] || colorDefs.red;
+            const r = 0.8 + Math.random() * 0.4;
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: def.hex,
+                roughness: 0.2,
+                metalness: 0.1,
+                emissive: def.hex,
+                emissiveIntensity: 0.2
+            });
+
+            const mesh = new THREE.Mesh(sphereGeometry, mat);
+            mesh.scale.set(r, r, r);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+
+            const posX = customPos ? customPos.x : (Math.random() - 0.5) * 8;
+            const posY = customPos ? customPos.y : 12 + Math.random() * 6;
+            const posZ = customPos ? customPos.z : (Math.random() - 0.5) * 8;
+            mesh.position.set(posX, posY, posZ);
+            scene.add(mesh);
+
+            const shape = new CANNON.Sphere(r);
+            const body = new CANNON.Body({
+                mass: r * r * r * 2,
+                material: physicsMaterial,
+                shape: shape,
+                linearDamping: 0.05,
+                angularDamping: 0.05
+            });
+            body.position.set(posX, posY, posZ);
+            world.addBody(body);
+
+            const ballData = { mesh, body, colorKey, radius: r };
+            mesh.userData.ballData = ballData;
+
+            // كشف الاصطدامات لخلط الألوان الحقيقي
+            body.addEventListener('collide', (e) => {
+                const otherBody = e.body;
+                const otherObj = objects.find(o => o.body === otherBody);
+                if (otherObj && ballData.colorKey !== otherObj.colorKey) {
+                    // خلط الألوان بدقة
+                    const newKey = getMixedColorKey(ballData.colorKey, otherObj.colorKey);
+                    if (newKey && colorDefs[newKey]) {
+                        ballData.colorKey = newKey;
+                        const newDef = colorDefs[newKey];
+                        mesh.material.color.setHex(newDef.hex);
+                        mesh.material.emissive.setHex(newDef.hex);
+                    }
+                }
+            });
+
+            objects.push(ballData);
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('obj-count').innerText = objects.length;
+        }
+
+        // --- 5. نظام سحب الكرات والكاميرا (تفاعل اللمس والفأرة) ---
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let dragPlane = new THREE.Plane();
+        let isDraggingObject = false;
+        let isOrbitingCamera = false;
+        let prevPointer = { x: 0, y: 0 };
+        let mouseConstraint = null;
+        let constrainedBody = null;
+
+        let initialPinchDistance = 0;
+        let isPinching = false;
+
+        const jointBody = new CANNON.Body({ mass: 0 });
+        jointBody.addShape(new CANNON.Sphere(0.1));
+        world.addBody(jointBody);
+
+        const grabMarker = new THREE.Mesh(
+            new THREE.SphereGeometry(0.2, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        grabMarker.visible = false;
+        scene.add(grabMarker);
+
+        function getPointerCoords(e) {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        function getTouchDistance(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function onPointerDown(e) {
+            if (e.target.closest('#toolbar') || e.target.closest('.fixed.top-3')) return;
+
+            if (e.touches && e.touches.length === 2) {
+                isPinching = true;
+                isOrbitingCamera = false;
+                isDraggingObject = false;
+                initialPinchDistance = getTouchDistance(e.touches);
+                return;
+            }
+
+            const coords = getPointerCoords(e);
+            prevPointer = { x: coords.x, y: coords.y };
+
+            pointer.x = (coords.x / window.innerWidth) * 2 - 1;
+            pointer.y = -(coords.y / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+            const meshes = objects.map(o => o.mesh);
+            const intersects = raycaster.intersectObjects(meshes);
+
+            if (intersects.length > 0) {
+                const hit = intersects[0];
+                const body = hit.object.userData.ballData.body;
+                isDraggingObject = true;
+
+                const camDir = new THREE.Vector3();
+                camera.getWorldDirection(camDir);
+                dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hit.point);
+
+                body.wakeUp();
+                jointBody.position.set(hit.point.x, hit.point.y, hit.point.z);
+                grabMarker.position.copy(hit.point);
+                grabMarker.visible = true;
+
+                const localPivot = body.pointToLocalFrame(new CANNON.Vec3(hit.point.x, hit.point.y, hit.point.z));
+                mouseConstraint = new CANNON.PointToPointConstraint(body, localPivot, jointBody, new CANNON.Vec3(0, 0, 0));
+                world.addConstraint(mouseConstraint);
+                constrainedBody = body;
+            } else {
+                isOrbitingCamera = true;
+            }
+        }
+
+        function onPointerMove(e) {
+            if (e.touches && e.touches.length === 2 && isPinching) {
+                const currentDistance = getTouchDistance(e.touches);
+                const distanceDelta = initialPinchDistance - currentDistance;
+                camRadius = Math.max(10, Math.min(45, camRadius + distanceDelta * 0.06));
+                initialPinchDistance = currentDistance;
+                updateCameraOrbit();
+                return;
+            }
+
+            if (!isDraggingObject && !isOrbitingCamera) return;
+            const coords = getPointerCoords(e);
+
+            if (isDraggingObject && mouseConstraint) {
+                pointer.x = (coords.x / window.innerWidth) * 2 - 1;
+                pointer.y = -(coords.y / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(pointer, camera);
+                const targetPoint = new THREE.Vector3();
+
+                if (raycaster.ray.intersectPlane(dragPlane, targetPoint)) {
+                    targetPoint.y = Math.max(0.5, targetPoint.y);
+                    jointBody.position.set(targetPoint.x, targetPoint.y, targetPoint.z);
+                    grabMarker.position.copy(targetPoint);
+                    constrainedBody.wakeUp();
+                }
+            } else if (isOrbitingCamera) {
+                const dx = coords.x - prevPointer.x;
+                const dy = coords.y - prevPointer.y;
+                prevPointer = { x: coords.x, y: coords.y };
+
+                camTheta -= dx * 0.007;
+                camPhi = Math.max(0.1, Math.min(Math.PI / 2 - 0.05, camPhi - dy * 0.007));
+                updateCameraOrbit();
+            }
+        }
+
+        function onPointerUp() {
+            isOrbitingCamera = false;
+            isPinching = false;
+            if (isDraggingObject) {
+                isDraggingObject = false;
+                grabMarker.visible = false;
+                if (mouseConstraint) {
+                    world.removeConstraint(mouseConstraint);
+                    mouseConstraint = null;
+                    constrainedBody = null;
+                }
+            }
+        }
+
+        window.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+
+        window.addEventListener('touchstart', onPointerDown, { passive: true });
+        window.addEventListener('touchmove', onPointerMove, { passive: true });
+        window.addEventListener('touchend', onPointerUp);
+
+        // تقريب وإبعاد الكاميرا عبر عجلة الفأرة أو حركة اللمس المزدوج
+        window.addEventListener('wheel', (e) => {
+            camRadius = Math.max(8, Math.min(60, camRadius + e.deltaY * 0.05));
+            updateCameraOrbit();
+        }, { passive: true });
+
+        // --- 6. ربط الأزرار والوظائف ---
+        const keys = ['red', 'green', 'blue', 'cyan', 'magenta', 'yellow'];
+
+        document.getElementById('add-red').addEventListener('click', () => spawnBall('red'));
+        document.getElementById('add-green').addEventListener('click', () => spawnBall('green'));
+        document.getElementById('add-blue').addEventListener('click', () => spawnBall('blue'));
+        document.getElementById('add-cyan').addEventListener('click', () => spawnBall('cyan'));
+        document.getElementById('add-magenta').addEventListener('click', () => spawnBall('magenta'));
+        document.getElementById('add-yellow').addEventListener('click', () => spawnBall('yellow'));
+
+        document.getElementById('quick-red').addEventListener('click', () => spawnBall('red'));
+        document.getElementById('quick-green').addEventListener('click', () => spawnBall('green'));
+        document.getElementById('quick-blue').addEventListener('click', () => spawnBall('blue'));
+
+        function spawnBurst(count = 12) {
+            for (let i = 0; i < count; i++) {
+                const k = keys[Math.floor(Math.random() * keys.length)];
+                spawnBall(k, {
+                    x: (Math.random() - 0.5) * 6,
+                    y: 12 + i * 1.2,
+                    z: (Math.random() - 0.5) * 6
+                });
+            }
+        }
+
+        document.getElementById('add-burst-btn').addEventListener('click', () => spawnBurst(12));
+        document.getElementById('quick-burst').addEventListener('click', () => spawnBurst(8));
+
+        function applyWave() {
+            objects.forEach(o => {
+                o.body.wakeUp();
+                o.body.velocity.set(
+                    (Math.random() - 0.5) * 12,
+                    8 + Math.random() * 8,
+                    (Math.random() - 0.5) * 12
+                );
+            });
+        }
+        document.getElementById('wave-btn').addEventListener('click', applyWave);
+        document.getElementById('quick-wave').addEventListener('click', applyWave);
+
+        function clearAll() {
+            if (mouseConstraint) {
+                world.removeConstraint(mouseConstraint);
+                mouseConstraint = null;
+            }
+            objects.forEach(o => {
+                scene.remove(o.mesh);
+                o.mesh.material.dispose();
+                world.removeBody(o.body);
+            });
+            objects.length = 0;
+            updateStats();
+        }
+        document.getElementById('clear-btn').addEventListener('click', clearAll);
+        document.getElementById('quick-clear').addEventListener('click', clearAll);
+
+        // شريط التحكم بالجاذبية والمرونة
+        document.getElementById('gravity-slider').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            world.gravity.set(0, val, 0);
+            document.getElementById('grav-val').innerText = `${val} m/s²`;
+            objects.forEach(o => o.body.wakeUp());
+        });
+
+        document.getElementById('bounce-slider').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            contactMaterial.restitution = val;
+            document.getElementById('bounce-val').innerText = val;
+            objects.forEach(o => o.body.wakeUp());
+        });
+
+        // زر إخفاء وإظهار لوحة التحكم الجانبية
+        const toolbar = document.getElementById('toolbar');
+        const toggleBtn = document.getElementById('toggle-panel');
+        let panelVisible = true;
+
+        toggleBtn.addEventListener('click', () => {
+            panelVisible = !panelVisible;
+            if (panelVisible) {
+                toolbar.style.transform = 'translateX(0)';
+                toggleBtn.innerText = '◀';
+            } else {
+                toolbar.style.transform = 'translateX(110%)';
+                toggleBtn.innerText = '▶';
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // كرات أولية عند بداية التشغيل
+        spawnBall('red', { x: -1, y: 10, z: 0 });
+        spawnBall('blue', { x: 1, y: 12, z: 0 });
+        spawnBall('green', { x: 0, y: 15, z: 0.5 });
+
+        // --- 7. حلقة التحديث المستمرة ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.1);
+            world.step(1 / 60, dt, 3);
+
+            for (let i = objects.length - 1; i >= 0; i--) {
+                const obj = objects[i];
+                obj.mesh.position.copy(obj.body.position);
+                obj.mesh.quaternion.copy(obj.body.quaternion);
+
+                // حذف الأجسام التي تسقط بعيداً
+                if (obj.body.position.y < -25) {
+                    scene.remove(obj.mesh);
+                    obj.mesh.material.dispose();
+                    world.removeBody(obj.body);
+                    objects.splice(i, 1);
+                    updateStats();
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+</body>
+</html>

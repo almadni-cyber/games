@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لعبة بلوبي السلايم التفاعلية</title>
+  <!-- خط عربي مستدير وواضح يناسب طابع اللعبة -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS لتنسيق سريع ومتجاوب -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* أنماط مخصصة لإضفاء طابع لامع ومبهج على الأزرار واللوحة */
+    :root {
+      --bg-warm-1: #fff6e9;
+      --bg-warm-2: #f5e0c3;
+      --slime-blue-light: #5ad7ff;
+      --slime-blue: #149cf7;
+      --slime-blue-dark: #0066c8;
+      --wood-border: #d9a773;
+      --wood-deep: #9f6a3c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-warm-1) 0%, var(--bg-warm-2) 100%);
+      color: #462e1a;
+      overflow-x: hidden;
+    }
+
+    /* إطار المسرح الخشبي الدافئ */
+    .stage-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 300px;
+      max-height: 62vh;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 4px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 18px 40px -12px rgba(108, 63, 27, 0.35),
+        0 0 0 3px rgba(217, 167, 115, 0.55),
+        inset 0 2px 12px rgba(255, 255, 255, 0.45);
+      background: #e8cfa9;
+    }
+
+    @media (max-width: 640px) {
+      .stage-frame {
+        aspect-ratio: 4 / 3.4;
+        max-height: 55vh;
+        border-radius: 22px;
+      }
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas#gameCanvas.cursor-squish {
+      cursor: pointer;
+    }
+
+    canvas#gameCanvas.cursor-grabbing {
+      cursor: grabbing;
+    }
+
+    /* أزرار اللعبة بتأثير زجاجي/فقاعي بارز */
+    .bubble-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-weight: 800;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, filter 0.15s ease;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .bubble-btn::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 12%;
+      right: 12%;
+      height: 40%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.05) 100%);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .bubble-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.04);
+    }
+
+    .bubble-btn:active {
+      transform: translateY(2px) scale(0.95);
+    }
+
+    .btn-blue {
+      color: #fff;
+      background: linear-gradient(180deg, #4cd3ff 0%, #1094f5 60%, #056cd1 100%);
+      box-shadow: 0 5px 0 #0454a6, 0 8px 16px rgba(16, 148, 245, 0.35);
+      text-shadow: 0 1px 2px rgba(0, 60, 130, 0.4);
+    }
+
+    .btn-amber {
+      color: #5c3208;
+      background: linear-gradient(180deg, #ffe785 0%, #ffbe3b 65%, #f59b0c 100%);
+      box-shadow: 0 5px 0 #c97300, 0 8px 16px rgba(245, 155, 12, 0.3);
+    }
+
+    .btn-pink {
+      color: #fff;
+      background: linear-gradient(180deg, #ff8fc1 0%, #ff4d94 65%, #e32470 100%);
+      box-shadow: 0 5px 0 #b01353, 0 8px 16px rgba(227, 36, 112, 0.3);
+      text-shadow: 0 1px 2px rgba(120, 0, 45, 0.35);
+    }
+
+    .btn-mint {
+      color: #0b4a3f;
+      background: linear-gradient(180deg, #7ef6de 0%, #27d3b3 65%, #11aa8f 100%);
+      box-shadow: 0 5px 0 #0c7e6a, 0 8px 16px rgba(17, 170, 143, 0.28);
+    }
+
+    .btn-cream {
+      color: #5a3c20;
+      background: linear-gradient(180deg, #ffffff 0%, #fff3e1 100%);
+      box-shadow: 0 4px 0 #d5b48e, 0 6px 12px rgba(108, 63, 27, 0.14);
+      border-color: rgba(255, 255, 255, 0.95);
+    }
+
+    .mode-pill.active {
+      color: #fff;
+      background: linear-gradient(180deg, #4cd3ff 0%, #1094f5 65%, #056cd1 100%);
+      box-shadow: 0 4px 0 #0454a6, 0 6px 14px rgba(16, 148, 245, 0.35);
+      border-color: #fff;
+    }
+
+    .emotion-pill {
+      position: relative;
+      background: radial-gradient(circle at 32% 26%, #94ecff 0%, #24b0ff 48%, #077fe0 82%, #005bb8 100%);
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 4px 0 #0454a6, 0 7px 14px rgba(16, 148, 245, 0.3);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    .emotion-pill::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 14%;
+      width: 42%;
+      height: 22%;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 76%);
+      border-radius: 9999px;
+      transform: rotate(-18deg);
+      pointer-events: none;
+    }
+
+    .emotion-pill:hover {
+      transform: translateY(-3px) scale(1.08);
+      filter: brightness(1.06);
+    }
+
+    .emotion-pill:active {
+      transform: translateY(1px) scale(0.94);
+    }
+
+    .emotion-pill.active {
+      background: radial-gradient(circle at 32% 26%, #a6f2ff 0%, #2cc0ff 46%, #0788f0 82%, #0060c4 100%);
+      border-color: #fffdf0;
+      box-shadow: 0 0 0 4px #ffe066, 0 6px 0 #034b94, 0 10px 20px rgba(16, 148, 245, 0.45);
+      transform: translateY(-3px) scale(1.1);
+    }
+
+    /* شريط الحالة العلوي الزجاجي */
+    .glass-card {
+      background: rgba(255, 252, 246, 0.82);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 20px rgba(120, 74, 34, 0.12);
+    }
+
+    /* مؤشر نبض لطيف عند الفرح */
+    @keyframes gentlePop {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+
+    .pop-anim {
+      animation: gentlePop 0.35s ease;
+    }
+
+    /* تمرير لطيف لشريط المشاعر على الشاشات الصغيرة دون شريط قبيح */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 md:p-5">
+
+  <!-- الحاوية الرئيسية للعبة -->
+  <main class="w-full max-w-4xl flex flex-col gap-2.5 sm:gap-3.5">
+
+    <!-- الشريط العلوي: الاسم + السعادة + النجوم + الصوت -->
+    <header class="glass-card rounded-2xl sm:rounded-3xl px-3 sm:px-5 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- شعار الشخصية -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shadow-md shrink-0"
+             style="background: radial-gradient(circle at 32% 28%, #8be8ff 0%, #19a3ff 55%, #0066cc 100%); border: 2px solid #fff;">
+          <svg viewBox="0 0 36 36" class="w-7 h-7 sm:w-8 sm:h-8">
+            <ellipse cx="13" cy="16" rx="3.4" ry="4.4" fill="#fff"/>
+            <ellipse cx="23" cy="16" rx="3.4" ry="4.4" fill="#fff"/>
+            <circle cx="13.8" cy="16.4" r="2.1" fill="#10203a"/>
+            <circle cx="22.2" cy="16.4" r="2.1" fill="#10203a"/>
+            <circle cx="14.5" cy="15.2" r="0.8" fill="#fff"/>
+            <circle cx="22.9" cy="15.2" r="0.8" fill="#fff"/>
+            <path d="M13 23 Q18 28 23 23" fill="none" stroke="#1b1530" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M15.6 24.4 Q18 26.8 20.4 24.4" fill="#ff6b93"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-black leading-tight text-[#0d4a82]">بلوبي السلايم</h1>
+          <div id="statusLabel" class="text-[11px] sm:text-xs font-bold text-[#8c5a2b] leading-tight">حالة: سعيد ومستعد للّعب</div>
+        </div>
+      </div>
+
+      <!-- العدادات والتحكم بالصوت -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- مقياس السعادة -->
+        <div class="flex items-center gap-1.5 bg-white/85 px-2.5 sm:px-3 py-1 rounded-full border border-[#f0d8b8] shadow-inner">
+          <span class="text-sm sm:text-base" title="السعادة">😊</span>
+          <div class="w-16 sm:w-24 h-2.5 sm:h-3 bg-[#f3e1c9] rounded-full overflow-hidden p-[1px]">
+            <div id="happinessBar" class="h-full rounded-full transition-all duration-300"
+                 style="width: 78%; background: linear-gradient(90deg, #ff7eb3 0%, #ffb74d 50%, #38d9a9 100%);"></div>
+          </div>
+          <span id="happinessText" class="text-[11px] sm:text-xs font-extrabold text-[#6b4423] min-w-[26px] text-center">78%</span>
+        </div>
+
+        <!-- عداد النجوم والفقاعات -->
+        <div id="scoreBadge" class="flex items-center gap-1 bg-white/85 px-2.5 sm:px-3 py-1 rounded-full border border-[#f5d57c] shadow-inner">
+          <span class="text-sm sm:text-base">⭐</span>
+          <span id="scoreValue" class="text-xs sm:text-sm font-black text-[#b56b00]">0</span>
+        </div>
+
+        <!-- زر كتم/تشغيل الصوت -->
+        <button id="soundToggle" type="button" aria-label="تبديل الصوت"
+                class="bubble-btn btn-cream w-9 h-9 sm:w-10 sm:h-10 p-0 text-base sm:text-lg"
+                title="تشغيل أو كتم المؤثرات الصوتية">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- مسرح اللعبة التفاعلي -->
+    <section class="stage-frame" aria-label="منطقة لعب بلوبي السلايم">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- شارة تلميح عائمة لطيفة تختفي تدريجياً أو تظل واضحة أسفل الزاوية -->
+      <div id="floatingTip"
+           class="pointer-events-none absolute top-2.5 sm:top-3 right-2.5 sm:right-3 bg-white/80 backdrop-blur-sm border border-white rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-[#5d3917] shadow-sm transition-opacity duration-500">
+        اضغط مطولاً لتحويله إلى سلايم • اسحب لتحريكه • انقر على الأرض ليجري!
+      </div>
+
+      <!-- رسالة حالة سريعة عائمة عند تغيير الشعور أو التفاعل -->
+      <div id="toastBubble"
+           class="pointer-events-none absolute top-2.5 sm:top-3 left-2.5 sm:left-3 opacity-0 -translate-y-1 transition-all duration-300 bg-[#0d6ec9]/90 text-white border-2 border-white/80 rounded-full px-3 py-1 text-[11px] sm:text-xs font-extrabold shadow-md">
+      </div>
+    </section>
+
+    <!-- لوحة الأدوات والأفعال خارج الكانفاس -->
+    <section class="glass-card rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 flex flex-col gap-2.5">
+
+      <!-- الصف الأول: أوضاع اللمس + أفعال اللعب السريعة -->
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <!-- مبدل وضع اللمس -->
+        <div class="inline-flex items-center gap-1 bg-[#f3e4cf]/90 p-1 rounded-full border border-white/80 shadow-inner">
+          <button id="modeSlimeBtn" type="button"
+                  class="mode-pill bubble-btn active px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm">
+            <span>🫠</span>
+            <span>إذابة سلايم</span>
+          </button>
+          <button id="modeCarryBtn" type="button"
+                  class="mode-pill bubble-btn btn-cream px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm">
+            <span>✋</span>
+            <span>حمل وتحريك</span>
+          </button>
+        </div>
+
+        <div class="h-6 w-[2px] bg-[#e2c6a1] hidden sm:block"></div>
+
+        <!-- أفعال مرحة -->
+        <button id="btnJump" type="button" class="bubble-btn btn-amber px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm">
+          <span>🦘</span>
+          <span>قفزة فرح</span>
+        </button>
+
+        <button id="btnBubbles" type="button" class="bubble-btn btn-mint px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm">
+          <span>🫧</span>
+          <span>فقاعات ونجوم</span>
+        </button>
+
+        <button id="btnPet" type="button" class="bubble-btn btn-pink px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm">
+          <span>💖</span>
+          <span>تدليل</span>
+        </button>
+
+        <button id="btnMeltToggle" type="button" class="bubble-btn btn-blue px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm">
+          <span>💧</span>
+          <span id="meltToggleText">ذوّبه الآن</span>
+        </button>
+      </div>
+
+      <!-- الصف الثاني: أزرار اختيار المشاعر التفاعلية -->
+      <div class="flex items-center justify-start sm:justify-center gap-2.5 sm:gap-3.5 overflow-x-auto no-scrollbar py-2.5 px-2 sm:py-3 sm:px-3">
+        <!-- سعيد -->
+        <button type="button" data-emotion="happy" aria-label="سعيد" title="سعيد"
+                class="emotion-pill active shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <ellipse cx="10.5" cy="27.5" rx="3.4" ry="2" fill="rgba(255,130,180,0.45)"/>
+            <ellipse cx="37.5" cy="27.5" rx="3.4" ry="2" fill="rgba(255,130,180,0.45)"/>
+            <path d="M12.5 13.5 Q16.5 10.5 20.5 13.5" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <path d="M27.5 13.5 Q31.5 10.5 35.5 13.5" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <ellipse cx="16.5" cy="21" rx="4.4" ry="5.6" fill="#fff"/>
+            <ellipse cx="31.5" cy="21" rx="4.4" ry="5.6" fill="#fff"/>
+            <ellipse cx="17.1" cy="21.4" rx="2.7" ry="3.5" fill="#10203a"/>
+            <ellipse cx="30.9" cy="21.4" rx="2.7" ry="3.5" fill="#10203a"/>
+            <circle cx="15.8" cy="19.5" r="1.2" fill="#fff"/>
+            <circle cx="29.6" cy="19.5" r="1.2" fill="#fff"/>
+            <path d="M16 29.5 Q24 31 32 29.5 C31 38 17 38 16 29.5 Z" fill="#3b1024"/>
+            <ellipse cx="24" cy="34.2" rx="4.5" ry="2.6" fill="#ff6b93"/>
+          </svg>
+        </button>
+
+        <!-- متحمس -->
+        <button type="button" data-emotion="excited" aria-label="متحمس" title="متحمس"
+                class="emotion-pill shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <path d="M35.5 9.5 L38 5 M39.5 12.5 L43 10" stroke="#ffe55c" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="10.5" cy="27.5" rx="3.6" ry="2.1" fill="rgba(255,130,180,0.58)"/>
+            <ellipse cx="37.5" cy="27.5" rx="3.6" ry="2.1" fill="rgba(255,130,180,0.58)"/>
+            <path d="M12.5 14 Q16.5 10.5 20.5 14" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <path d="M27.5 14 Q31.5 10.5 35.5 14" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <path d="M12 22.5 Q16.5 16.5 21 22.5" stroke="#0e1b33" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+            <path d="M27 22.5 Q31.5 16.5 36 22.5" stroke="#0e1b33" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+            <path d="M15 28.5 Q24 30 33 28.5 C32 39 16 39 15 28.5 Z" fill="#3b1024"/>
+            <ellipse cx="24" cy="34.6" rx="5.2" ry="3" fill="#ff6b93"/>
+          </svg>
+        </button>
+
+        <!-- محبوب -->
+        <button type="button" data-emotion="loved" aria-label="محبوب" title="محبوب"
+                class="emotion-pill shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <ellipse cx="10.5" cy="28" rx="3.8" ry="2.2" fill="rgba(255,110,165,0.68)"/>
+            <ellipse cx="37.5" cy="28" rx="3.8" ry="2.2" fill="rgba(255,110,165,0.68)"/>
+            <path d="M16.5 26 C10.3 21.8 11.2 15.6 16.5 18.8 C21.8 15.6 22.7 21.8 16.5 26 Z" fill="#ff3b81"/>
+            <circle cx="14.5" cy="19.3" r="1.15" fill="#fff" opacity="0.88"/>
+            <path d="M31.5 26 C25.3 21.8 26.2 15.6 31.5 18.8 C36.8 15.6 37.7 21.8 31.5 26 Z" fill="#ff3b81"/>
+            <circle cx="29.5" cy="19.3" r="1.15" fill="#fff" opacity="0.88"/>
+            <path d="M16.5 30 Q24 31.2 31.5 30 C30.5 37.5 17.5 37.5 16.5 30 Z" fill="#3b1024"/>
+            <ellipse cx="24" cy="34.2" rx="4.2" ry="2.3" fill="#ff6b93"/>
+          </svg>
+        </button>
+
+        <!-- متفاجئ -->
+        <button type="button" data-emotion="surprised" aria-label="متفاجئ" title="متفاجئ"
+                class="emotion-pill shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <path d="M12 12 Q16.5 8.5 21 12" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <path d="M27 12 Q31.5 8.5 36 12" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <ellipse cx="16.5" cy="21" rx="5.1" ry="6" fill="#fff"/>
+            <ellipse cx="31.5" cy="21" rx="5.1" ry="6" fill="#fff"/>
+            <circle cx="16.5" cy="21.2" r="2.4" fill="#10203a"/>
+            <circle cx="31.5" cy="21.2" r="2.4" fill="#10203a"/>
+            <circle cx="15.6" cy="20.2" r="0.95" fill="#fff"/>
+            <circle cx="30.6" cy="20.2" r="0.95" fill="#fff"/>
+            <ellipse cx="24" cy="33.5" rx="4.5" ry="5.3" fill="#3b1024"/>
+            <ellipse cx="24" cy="36.2" rx="2.7" ry="1.9" fill="#ff6b93"/>
+          </svg>
+        </button>
+
+        <!-- دايخ -->
+        <button type="button" data-emotion="dizzy" aria-label="دايخ" title="دايخ"
+                class="emotion-pill shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <circle cx="16.5" cy="21" r="5.3" fill="#fff"/>
+            <path d="M16.5 21 m0.5 0 a1.3 1.3 0 1 0 -2.6 0 a2.4 2.4 0 1 0 4.8 0 a3.6 3.6 0 1 0 -7.2 0" stroke="#0f1c36" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+            <circle cx="31.5" cy="21" r="5.3" fill="#fff"/>
+            <path d="M31.5 21 m0.5 0 a1.3 1.3 0 1 0 -2.6 0 a2.4 2.4 0 1 0 4.8 0 a3.6 3.6 0 1 0 -7.2 0" stroke="#0f1c36" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+            <path d="M16 33 Q18.8 29.5 21.3 33 T26.7 33 T32 33" stroke="#10203a" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          </svg>
+        </button>
+
+        <!-- حزين -->
+        <button type="button" data-emotion="sad" aria-label="حزين" title="حزين"
+                class="emotion-pill shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <path d="M12 16 Q15.5 14 20 12" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <path d="M36 16 Q32.5 14 28 12" stroke="#003d85" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <ellipse cx="16.5" cy="22" rx="4.4" ry="5.3" fill="#fff"/>
+            <ellipse cx="31.5" cy="22" rx="4.4" ry="5.3" fill="#fff"/>
+            <ellipse cx="16.5" cy="23.2" rx="2.7" ry="3.2" fill="#10203a"/>
+            <ellipse cx="31.5" cy="23.2" rx="2.7" ry="3.2" fill="#10203a"/>
+            <circle cx="15.5" cy="21.5" r="1.15" fill="#fff"/>
+            <circle cx="30.5" cy="21.5" r="1.15" fill="#fff"/>
+            <path d="M12 24.8 C9.5 28.8 9.8 31.8 12 31.8 C14.2 31.8 14.5 28.8 12 24.8 Z" fill="#9cf0ff" stroke="#fff" stroke-width="0.9"/>
+            <path d="M17.5 35 Q24 29.5 30.5 35" stroke="#10203a" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+          </svg>
+        </button>
+
+        <!-- نعسان -->
+        <button type="button" data-emotion="sleepy" aria-label="نعسان" title="نعسان"
+                class="emotion-pill shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <path d="M33 9.5 H38.5 L33 15.5 H38.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M12 22.5 Q16.5 26 21 22.5" stroke="#0e1b33" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <path d="M27 22.5 Q31.5 26 36 22.5" stroke="#0e1b33" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <ellipse cx="24" cy="32.5" rx="2.7" ry="2.2" fill="#3b1024"/>
+          </svg>
+        </button>
+
+        <!-- مشاغب -->
+        <button type="button" data-emotion="grumpy" aria-label="مشاغب" title="مشاغب"
+                class="emotion-pill shrink-0 w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center p-0 cursor-pointer">
+          <svg viewBox="0 0 48 48" class="w-full h-full pointer-events-none">
+            <circle cx="9.2" cy="24" r="2.1" fill="rgba(255,255,255,0.85)"/>
+            <circle cx="38.8" cy="24" r="2.1" fill="rgba(255,255,255,0.85)"/>
+            <ellipse cx="16.5" cy="22.8" rx="4.2" ry="4.4" fill="#fff"/>
+            <ellipse cx="31.5" cy="22.8" rx="4.2" ry="4.4" fill="#fff"/>
+            <circle cx="17.2" cy="23.1" r="2.4" fill="#10203a"/>
+            <circle cx="30.8" cy="23.1" r="2.4" fill="#10203a"/>
+            <circle cx="16.3" cy="22" r="0.9" fill="#fff"/>
+            <circle cx="29.9" cy="22" r="0.9" fill="#fff"/>
+            <path d="M12 14.5 L21 18.2" stroke="#003373" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M36 14.5 L27 18.2" stroke="#003373" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M18 33.5 Q24 29.5 30 33.5" stroke="#10203a" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================================
+       لعبة بلوبي السلايم التفاعلية
+       بناء متكامل بلغة JavaScript و Canvas 2D + Web Audio API دون أي صور خارجية
+       تحاكي المشاهد الستة:
+       1) ذوبان إلى بركة سلايم لامعة بقطرات حولها
+       2) تجمع واندفاع ككرة زرقاء شفافة مع خطوط حركة
+       3) ظهور الوجه اللطيف والأشعة الصفراء
+       4) ظهور الذراعين والقدمين بوضعية الترحيب
+       5) الجري المرح على الأرضية الخشبية
+       6) القفز العالي بسعادة عارمة بعيون مبتسمة مغلقة
+       ===================================================================== */
+
+    (() => {
+      'use strict';
+
+      // ---------- عناصر واجهة المستخدم ----------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const statusLabel = document.getElementById('statusLabel');
+      const happinessBar = document.getElementById('happinessBar');
+      const happinessText = document.getElementById('happinessText');
+      const scoreValue = document.getElementById('scoreValue');
+      const scoreBadge = document.getElementById('scoreBadge');
+      const soundToggle = document.getElementById('soundToggle');
+      const soundIcon = document.getElementById('soundIcon');
+      const toastBubble = document.getElementById('toastBubble');
+      const floatingTip = document.getElementById('floatingTip');
+      const modeSlimeBtn = document.getElementById('modeSlimeBtn');
+      const modeCarryBtn = document.getElementById('modeCarryBtn');
+      const btnJump = document.getElementById('btnJump');
+      const btnBubbles = document.getElementById('btnBubbles');
+      const btnPet = document.getElementById('btnPet');
+      const btnMeltToggle = document.getElementById('btnMeltToggle');
+      const meltToggleText = document.getElementById('meltToggleText');
+      const emotionButtons = Array.from(document.querySelectorAll('.emotion-pill'));
+
+      // ---------- محرك المؤثرات الصوتية الإجرائي (Web Audio API) ----------
+      const SoundEngine = {
+        ctx: null,
+        enabled: true,
+        lastStepTime: 0,
+        squishOsc: null,
+
+        init() {
+          if (!this.enabled) return;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            // نتجاهل بصمت أي تقييد صوتي من المتصفح
+          }
+        },
+
+        playTone({ startFreq, endFreq, duration = 0.16, type = 'sine', volume = 0.14, delay = 0 }) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(startFreq, now);
+            if (endFreq !== undefined) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.02, duration * 0.25));
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (e) {}
+        },
+
+        playSquish() {
+          // صوت ذوبان السلايم المطاطي اللطيف
+          this.playTone({ startFreq: 320, endFreq: 95, duration: 0.28, type: 'sine', volume: 0.18 });
+          this.playTone({ startFreq: 210, endFreq: 75, duration: 0.22, type: 'triangle', volume: 0.08, delay: 0.04 });
+          this.playTone({ startFreq: 180, endFreq: 260, duration: 0.12, type: 'sine', volume: 0.06, delay: 0.14 });
+        },
+
+        playReform() {
+          // صوت ارتداد وتجمع الكرة ثم ظهور الملامح
+          this.playTone({ startFreq: 130, endFreq: 420, duration: 0.18, type: 'sine', volume: 0.16 });
+          this.playTone({ startFreq: 340, endFreq: 680, duration: 0.14, type: 'triangle', volume: 0.09, delay: 0.15 });
+          this.playTone({ startFreq: 520, endFreq: 780, duration: 0.11, type: 'sine', volume: 0.08, delay: 0.34 });
+        },
+
+        playJump() {
+          this.playTone({ startFreq: 220, endFreq: 590, duration: 0.2, type: 'sine', volume: 0.14 });
+          this.playTone({ startFreq: 330, endFreq: 660, duration: 0.12, type: 'triangle', volume: 0.06, delay: 0.05 });
+        },
+
+        playLand(intensity = 0.6) {
+          const vol = Math.min(0.18, 0.06 + intensity * 0.12);
+          this.playTone({ startFreq: 145, endFreq: 58, duration: 0.14, type: 'sine', volume: vol });
+        },
+
+        playGiggle() {
+          this.playTone({ startFreq: 520, endFreq: 660, duration: 0.09, type: 'sine', volume: 0.12 });
+          this.playTone({ startFreq: 620, endFreq: 790, duration: 0.1, type: 'sine', volume: 0.12, delay: 0.09 });
+          this.playTone({ startFreq: 700, endFreq: 930, duration: 0.12, type: 'sine', volume: 0.1, delay: 0.19 });
+        },
+
+        playLove() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, idx) => {
+            this.playTone({ startFreq: f, endFreq: f * 1.03, duration: 0.22, type: 'sine', volume: 0.08, delay: idx * 0.06 });
+          });
+        },
+
+        playPop() {
+          this.playTone({ startFreq: 480, endFreq: 1120, duration: 0.09, type: 'sine', volume: 0.13 });
+        },
+
+        playStep() {
+          if (!this.enabled) return;
+          const now = performance.now();
+          if (now - this.lastStepTime < 150) return;
+          this.lastStepTime = now;
+          this.playTone({ startFreq: 170 + Math.random() * 40, endFreq: 95, duration: 0.06, type: 'sine', volume: 0.04 });
+        },
+
+        playDizzy() {
+          this.playTone({ startFreq: 380, endFreq: 210, duration: 0.16, type: 'triangle', volume: 0.11 });
+          this.playTone({ startFreq: 240, endFreq: 420, duration: 0.18, type: 'triangle', volume: 0.11, delay: 0.12 });
+          this.playTone({ startFreq: 400, endFreq: 190, duration: 0.22, type: 'sine', volume: 0.1, delay: 0.26 });
+        },
+
+        playSad() {
+          this.playTone({ startFreq: 360, endFreq: 240, duration: 0.28, type: 'sine', volume: 0.1 });
+          this.playTone({ startFreq: 290, endFreq: 185, duration: 0.34, type: 'sine', volume: 0.09, delay: 0.18 });
+        },
+
+        playGrumpy() {
+          this.playTone({ startFreq: 185, endFreq: 135, duration: 0.15, type: 'sawtooth', volume: 0.05 });
+          this.playTone({ startFreq: 160, endFreq: 120, duration: 0.18, type: 'sawtooth', volume: 0.05, delay: 0.14 });
+        },
+
+        playSleep() {
+          this.playTone({ startFreq: 260, endFreq: 210, duration: 0.4, type: 'sine', volume: 0.06 });
+        },
+
+        playSurprise() {
+          this.playTone({ startFreq: 280, endFreq: 760, duration: 0.16, type: 'sine', volume: 0.15 });
+        }
+      };
+
+      // ---------- أبعاد الشاشة وتخزين الخلفية ----------
+      let width = 800;
+      let height = 500;
+      let dpr = 1;
+      let bgCanvas = document.createElement('canvas');
+      let bgCtx = bgCanvas.getContext('2d');
+
+      // حدود الأرضية الخشبية القابلة للحركة
+      const floorBounds = {
+        top: 260,
+        bottom: 455,
+        left: 70,
+        right: 730
+      };
+
+      // ---------- أسماء ووصف المشاعر ----------
+      const EMOTION_META = {
+        happy: { name: 'سعيد ومستعد للّعب', tip: 'ابتسامة مشرقة! 😄' },
+        excited: { name: 'متحمس ويقفز بفرح!', tip: 'وااو! قفزة فرح عالية! 🤩' },
+        loved: { name: 'يشعر بالحب والدلال', tip: 'يحبك كثيراً! 💖' },
+        surprised: { name: 'متفاجئ ومندهش!', tip: 'أوه! ما هذه المفاجأة؟ 😲' },
+        dizzy: { name: 'دايخ ويدور حول نفسه', tip: 'الدنيا تدور... 😵‍💫' },
+        sad: { name: 'حزين ويحتاج إلى عناق', tip: 'ربّت عليه ليبتسم 😢' },
+        sleepy: { name: 'نعسان ويأخذ قيلولة', tip: 'شِش... إنه ينعس 😴' },
+        grumpy: { name: 'مشاغب وغاضب بلطافة', tip: 'همف! أنا لطيف وغاضب 😤' },
+        melted: { name: 'ذاب وأصبح سلايم لامعاً!', tip: 'سلااايم طري ولذيذ 🫠' }
+      };
+
+      // ---------- حالة اللعبة الرئيسية ----------
+      const state = {
+        time: 0,
+        score: 0,
+        happiness: 78,
+        mode: 'slime', // 'slime' | 'carry'
+        meltLocked: false, // للتثبيت عبر زر "ذوّبه الآن"
+        lastInteractionTime: 0,
+        pointer: {
+          x: 400,
+          y: 300,
+          prevX: 400,
+          prevY: 300,
+          vx: 0,
+          vy: 0,
+          down: false,
+          downTime: 0,
+          downX: 0,
+          downY: 0,
+          activeId: null,
+          onBlob: false,
+          draggingBlob: false
+        },
+        keys: {
+          left: false,
+          right: false,
+          up: false,
+          down: false
+        },
+        toastTimer: null,
+        hasInteractedOnce: false,
+        rapidTapCount: 0,
+        rapidTapTimer: 0
+      };
+
+      // ---------- كائن الشخصية الرئيسي (بلوبي) ----------
+      const blob = {
+        x: 400,
+        y: 370,
+        vx: 0,
+        vy: 0,
+        altitude: 0,      // الارتفاع عن الأرض عند القفز أو الحمل
+        vz: 0,            // السرعة الرأسية
+        baseRadius: 68,   // نصف القطر المرجعي
+        scale: 1,         // مقياس العمق حسب الموضع في الغرفة
+        targetX: null,    // نقطة الهدف عند النقر على الأرض
+        targetY: null,
+        facing: 1,        // 1 يمين، -1 يسار
+        runCycle: 0,      // طور حركة الجري
+        idlePhase: 0,
+
+        // خصائص التحول إلى سلايم ثم العودة للشكل (المشاهد 1 -> 2 -> 3 -> 4)
+        melt: 0,          // 0 = كامل الجسم، 1 = بركة سلايم مسطحة تماماً
+        targetMelt: 0,
+        reformTimer: 99,  // يتصفر عند إفلاته بعد الذوبان لتشغيل تسلسل المشاهد
+        faceAlpha: 1,     // ظهور الوجه بسلاسة
+        limbsScale: 1,    // ظهور الذراعين والقدمين بسلاسة
+        smearX: 0,        // مطّ السلايم أفقياً عند سحبه وهو مذاب
+        smearY: 0,
+        rollAngle: 0,     // دوران بسيط في مرحلة التجمع الكروي (المشهد 2)
+
+        // فيزياء المطّ والضغط (Squash & Stretch)
+        squash: 0,        // >0 مفلطح، <0 ممتد عمودياً
+        squashVel: 0,
+        tilt: 0,          // ميلان الجسم عند الجري أو السحب
+        tiltVel: 0,
+        wobbleEnergy: 0,  // طاقة الاهتزاز الجيلاتيني للحواف
+
+        // المشاعر والتعبيرات
+        emotion: 'happy',
+        emotionLockTimer: 0, // لترك الشعور ظاهراً لفترة ثم العودة للسعادة إن لم يكن يدوياً
+        manualEmotion: false,
+        blinkTimer: 2.8,
+        blinkProgress: 0,
+        eyeLookX: 0,
+        eyeLookY: 0,
+        rayAlpha: 0,      // الأشعة الصفراء المميزة حول الرأس (المشاهد 3، 4، 6)
+        rayTimer: 0,
+        carried: false,
+        carryShakeAccum: 0,
+        autoRoamTimer: 5.5,
+        armWaveTimer: 0,
+
+        // تتبع النقرات لرد الفعل
+        blush: 0,
+        tearTimer: 0,
+        zzzTimer: 0,
+        steamTimer: 0,
+        dropletSpawnTimer: 0
+      };
+
+      // ---------- قوائم العناصر الثانوية والجسيمات ----------
+      const droplets = [];      // قطرات السلايم الصغيرة حول البركة (المشهد 1 و 2)
+      const particles = [];     // قلوب، نجوم، شرارات، قطرات دموع، Zzz، بخار، غبار
+      const bubbles = [];       // فقاعات/نجوم تفاعلية يلتقطها بلوبي لزيادة النقاط
+      const motionLines = [];   // خطوط سرعة بيضاء كرتونية (المشاهد 2 و 5 و 6)
+      const dustMotes = [];     // غبار ضوئي دافئ عائم في الغرفة
+
+      // ---------- دوال مساعدة ----------
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function easeOutBack(t) {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      function showToast(msg) {
+        toastBubble.textContent = msg;
+        toastBubble.classList.remove('opacity-0', '-translate-y-1');
+        toastBubble.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          toastBubble.classList.add('opacity-0', '-translate-y-1');
+          toastBubble.classList.remove('opacity-100', 'translate-y-0');
+        }, 2100);
+      }
+
+      function updateHUD() {
+        const h = Math.round(clamp(state.happiness, 0, 100));
+        happinessBar.style.width = `${h}%`;
+        happinessText.textContent = `${h}%`;
+        scoreValue.textContent = state.score;
+
+        const key = blob.melt > 0.45 ? 'melted' : blob.emotion;
+        statusLabel.textContent = `حالة: ${EMOTION_META[key].name}`;
+
+        emotionButtons.forEach((btn) => {
+          const emo = btn.dataset.emotion;
+          btn.classList.toggle('active', blob.emotion === emo && blob.melt < 0.45);
+        });
+
+        meltToggleText.textContent = state.meltLocked ? 'أعد شكله' : 'ذوّبه الآن';
+      }
+
+      function addScore(amount = 1) {
+        state.score += amount;
+        scoreValue.textContent = state.score;
+        scoreBadge.classList.remove('pop-anim');
+        void scoreBadge.offsetWidth;
+        scoreBadge.classList.add('pop-anim');
+      }
+
+      function changeHappiness(delta) {
+        state.happiness = clamp(state.happiness + delta, 5, 100);
+        updateHUD();
+      }
+
+      function triggerRays(duration = 1.4) {
+        blob.rayTimer = Math.max(blob.rayTimer, duration);
+      }
+
+      function setEmotion(emo, { manual = false, duration = 4.2, silent = false } = {}) {
+        const prev = blob.emotion;
+        blob.emotion = emo;
+        blob.manualEmotion = manual;
+        blob.emotionLockTimer = manual ? 12 : duration;
+
+        if (emo === 'excited') {
+          triggerRays(1.8);
+          if (blob.altitude <= 2 && blob.melt < 0.25) triggerJump(560);
+          if (!silent) SoundEngine.playGiggle();
+        } else if (emo === 'loved') {
+          triggerRays(1.2);
+          spawnHeartBurst(blob.x, blob.y - blob.altitude - 65 * blob.scale, 6);
+          changeHappiness(6);
+          if (!silent) SoundEngine.playLove();
+        } else if (emo === 'surprised') {
+          triggerRays(1.6);
+          blob.squashVel -= 4.2;
+          if (blob.altitude <= 2 && blob.melt < 0.25) {
+            blob.vz = Math.max(blob.vz, 300);
+          }
+          if (!silent) SoundEngine.playSurprise();
+        } else if (emo === 'dizzy') {
+          if (!silent) SoundEngine.playDizzy();
+        } else if (emo === 'sad') {
+          if (!silent) SoundEngine.playSad();
+        } else if (emo === 'sleepy') {
+          if (!silent) SoundEngine.playSleep();
+        } else if (emo === 'grumpy') {
+          blob.wobbleEnergy = Math.max(blob.wobbleEnergy, 0.8);
+          if (!silent) SoundEngine.playGrumpy();
+        } else if (emo === 'happy') {
+          if (prev !== 'happy' && !silent) SoundEngine.playGiggle();
+        }
+
+        if (manual) showToast(EMOTION_META[emo].tip);
+        updateHUD();
+      }
+
+      function triggerJump(power = 540) {
+        if (blob.melt > 0.35) {
+          // لو كان مذاباً يعيد تشكيله ويقفز
+          state.meltLocked = false;
+          releaseFromSlime(true);
+          return;
+        }
+        if (blob.altitude > 6) return;
+        blob.vz = power;
+        blob.squash = -0.34;
+        blob.squashVel = -2.2;
+        blob.wobbleEnergy = 1;
+        triggerRays(1.5);
+        spawnMotionLines(blob.x, blob.y - 20, 'jump');
+        SoundEngine.playJump();
+        if (blob.emotion === 'sleepy' || blob.emotion === 'sad') {
+          setEmotion('excited', { duration: 2.8, silent: true });
+        } else {
+          blob.emotion = 'excited';
+          blob.emotionLockTimer = 2.1;
+        }
+        changeHappiness(3);
+        updateHUD();
+      }
+
+      // ---------- بدء الذوبان إلى سلايم (المشهد 1) ----------
+      function enterSlimeMode() {
+        const wasSolid = blob.targetMelt < 0.5;
+        blob.targetMelt = 1;
+        blob.targetX = null;
+        blob.targetY = null;
+        blob.vx *= 0.25;
+        blob.vy *= 0.25;
+        blob.wobbleEnergy = 1.1;
+
+        if (wasSolid) {
+          SoundEngine.playSquish();
+          spawnDropletBurst(blob.x, blob.y, 8);
+          changeHappiness(2);
+          showToast(EMOTION_META.melted.tip);
+        }
+        updateHUD();
+      }
+
+      // ---------- إفلات السلايم وإرجاع الشكل بالتسلسل السحري (المشاهد 2 -> 3 -> 4) ----------
+      function releaseFromSlime(jumpAtEnd = false) {
+        if (blob.targetMelt < 0.5) return;
+        blob.targetMelt = 0;
+        blob.reformTimer = 0; // تشغيل تسلسل التجمع -> كرة -> وجه -> أطراف
+        blob.rollAngle = 0;
+        blob.squash = -0.25;
+        blob.squashVel = -3.4;
+        blob.wobbleEnergy = 1.3;
+        blob.smearX = 0;
+        blob.smearY = 0;
+
+        // توجيه كل القطرات للعودة والاندماج داخل الكرة
+        for (const d of droplets) {
+          d.returning = true;
+        }
+
+        spawnMotionLines(blob.x, blob.y - 35 * blob.scale, 'roll');
+        SoundEngine.playReform();
+        triggerRays(1.5);
+
+        if (jumpAtEnd) {
+          setTimeout(() => {
+            if (blob.melt < 0.2 && blob.altitude < 5) triggerJump(520);
+          }, 360);
+        } else {
+          blob.emotion = 'surprised';
+          blob.emotionLockTimer = 1.6;
+          setTimeout(() => {
+            if (blob.emotion === 'surprised' && blob.melt < 0.2 && !blob.manualEmotion) {
+              blob.emotion = 'happy';
+              blob.armWaveTimer = 1.2;
+              updateHUD();
+            }
+          }, 1350);
+        }
+        updateHUD();
+      }
+
+      // ---------- مولدات الجسيمات ----------
+      function spawnDropletBurst(cx, cy, count = 7) {
+        const s = blob.scale;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+          const dist = (58 + Math.random() * 58) * s;
+          droplets.push({
+            x: cx + Math.cos(angle) * 28 * s,
+            y: cy + Math.sin(angle) * 10 * s,
+            tx: cx + Math.cos(angle) * dist,
+            ty: cy + Math.sin(angle) * dist * 0.34 + 6 * s,
+            r: (5 + Math.random() * 7) * s,
+            returning: false,
+            life: 1,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function spawnHeartBurst(x, y, count = 5) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            kind: 'heart',
+            x: x + (Math.random() - 0.5) * 70,
+            y: y + (Math.random() - 0.5) * 25,
+            vx: (Math.random() - 0.5) * 90,
+            vy: -70 - Math.random() * 85,
+            size: 12 + Math.random() * 11,
+            life: 1,
+            decay: 0.7 + Math.random() * 0.4,
+            rot: (Math.random() - 0.5) * 0.5,
+            color: i % 2 === 0 ? '#ff4f8b' : '#ff86b3'
+          });
+        }
+      }
+
+      function spawnSparkleBurst(x, y, count = 8, color = '#ffe052') {
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 60 + Math.random() * 110;
+          particles.push({
+            kind: 'star',
+            x,
+            y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 40,
+            size: 7 + Math.random() * 7,
+            life: 1,
+            decay: 1.3 + Math.random() * 0.5,
+            rot: Math.random() * Math.PI,
+            color
+          });
+        }
+      }
+
+      function spawnDust(x, y, count = 6) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            kind: 'dust',
+            x: x + (Math.random() - 0.5) * 55,
+            y: y + (Math.random() - 0.5) * 8,
+            vx: (Math.random() - 0.5) * 110,
+            vy: -12 - Math.random() * 35,
+            size: 6 + Math.random() * 8,
+            life: 0.9,
+            decay: 1.7 + Math.random() * 0.6,
+            rot: 0,
+            color: 'rgba(255, 245, 224, 0.85)'
+          });
+        }
+      }
+
+      function spawnMotionLines(x, y, type = 'run') {
+        for (let i = 0; i < 4; i++) {
+          motionLines.push({
+            x: x + (type === 'roll' ? -blob.facing * 52 : (i % 2 === 0 ? -42 : 42)),
+            y: y + (i - 1.5) * 16,
+            dir: -blob.facing,
+            type,
+            life: 1,
+            len: 22 + Math.random() * 18
+          });
+        }
+      }
+
+      function spawnBubblesWave(count = 6) {
+        for (let i = 0; i < count; i++) {
+          const isStar = i % 3 === 0;
+          bubbles.push({
+            kind: isStar ? 'star' : 'bubble',
+            x: floorBounds.left + 30 + Math.random() * (floorBounds.right - floorBounds.left - 60),
+            y: floorBounds.top - 70 + Math.random() * (floorBounds.bottom - floorBounds.top - 10),
+            baseY: 0,
+            r: isStar ? 18 : 16 + Math.random() * 10,
+            phase: Math.random() * Math.PI * 2,
+            life: 14 + Math.random() * 6,
+            scale: 0.05
+          });
+          bubbles[bubbles.length - 1].baseY = bubbles[bubbles.length - 1].y;
+        }
+        SoundEngine.playPop();
+        showToast('التقط الفقاعات والنجوم لتحصد النقاط! ✨');
+      }
+
+      // ---------- رسم الخلفية الدافئة المطابقة للغرفة في الصورة ----------
+      function buildBackgroundCache() {
+        bgCanvas.width = Math.max(1, Math.floor(width * dpr));
+        bgCanvas.height = Math.max(1, Math.floor(height * dpr));
+        const g = bgCtx;
+        g.save();
+        g.scale(dpr, dpr);
+
+        const wallBottom = height * 0.43;
+        const rugTop = height * 0.40;
+        const rugBottom = height * 0.56;
+
+        // 1) الجدار الخلفي الدافئ مع ضوء نافذة طبيعي
+        const wallGrad = g.createLinearGradient(0, 0, width, wallBottom);
+        wallGrad.addColorStop(0, '#f3e5d7');
+        wallGrad.addColorStop(0.5, '#f9f1e7');
+        wallGrad.addColorStop(1, '#ecd9c7');
+        g.fillStyle = wallGrad;
+        g.fillRect(0, 0, width, wallBottom + 20);
+
+        // ضوء شمس ناعم قادم من اليمين والأعلى
+        const sunGlow = g.createRadialGradient(width * 0.72, height * 0.12, 10, width * 0.72, height * 0.15, width * 0.55);
+        sunGlow.addColorStop(0, 'rgba(255, 250, 232, 0.78)');
+        sunGlow.addColorStop(0.6, 'rgba(255, 240, 210, 0.25)');
+        sunGlow.addColorStop(1, 'rgba(255, 240, 210, 0)');
+        g.fillStyle = sunGlow;
+        g.fillRect(0, 0, width, height);
+
+        // 2) رفوف الكتب الخشبية المموّهة بلطافة (مثل الصورة)
+        g.save();
+        if (typeof g.filter !== 'undefined') g.filter = 'blur(3.2px)';
+        drawBookshelf(g, width * 0.02, height * 0.02, width * 0.22, wallBottom - height * 0.02, [
+          { x: 0.08, w: 0.12, h: 0.65, c: '#5b8fb9' },
+          { x: 0.22, w: 0.10, h: 0.55, c: '#e08e45' },
+          { x: 0.34, w: 0.14, h: 0.70, c: '#72a868' },
+          { x: 0.52, w: 0.11, h: 0.60, c: '#d96b6b' },
+          { x: 0.65, w: 0.13, h: 0.68, c: '#f2c14e' }
+        ]);
+        drawBookshelf(g, width * 0.76, height * 0.02, width * 0.22, wallBottom - height * 0.02, [
+          { x: 0.12, w: 0.12, h: 0.62, c: '#e08e45' },
+          { x: 0.26, w: 0.13, h: 0.72, c: '#5b8fb9' },
+          { x: 0.42, w: 0.12, h: 0.58, c: '#d67085' },
+          { x: 0.58, w: 0.14, h: 0.66, c: '#8ab17d' },
+          { x: 0.74, w: 0.10, h: 0.54, c: '#f2c14e' }
+        ]);
+
+        // أصائص النباتات الخضراء المموهة بجانب الرفوف
+        drawPottedPlant(g, width * 0.27, wallBottom + 6, Math.min(width, height) * 0.09);
+        drawPottedPlant(g, width * 0.72, wallBottom + 4, Math.min(width, height) * 0.085);
+
+        // نافذة ضوئية ناعمة في المنتصف البعيد
+        g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        g.fillRect(width * 0.39, height * 0.02, width * 0.22, wallBottom * 0.72);
+        g.restore();
+
+        // 3) حافة الجدار السفلية (نعل خشبي خفيف)
+        g.fillStyle = '#e7ccb2';
+        g.fillRect(0, wallBottom - 10, width, 16);
+
+        // 4) السجادة الوردية البيج الناعمة في العمق (مطابقة للصورة)
+        const rugGrad = g.createLinearGradient(0, rugTop, 0, rugBottom);
+        rugGrad.addColorStop(0, '#ebd8d6');
+        rugGrad.addColorStop(0.55, '#dfc5c4');
+        rugGrad.addColorStop(1, '#cbaeaf');
+        g.fillStyle = rugGrad;
+        g.beginPath();
+        g.moveTo(0, rugTop + 6);
+        g.quadraticCurveTo(width * 0.5, rugTop - 6, width, rugTop + 4);
+        g.lineTo(width, rugBottom);
+        g.quadraticCurveTo(width * 0.5, rugBottom + 8, 0, rugBottom - 2);
+        g.closePath();
+        g.fill();
+
+        // ملمس وبر ناعم للسجادة
+        g.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        for (let i = 0; i < 160; i++) {
+          const rx = (i * 73) % width;
+          const ry = rugTop + 6 + ((i * 29) % Math.max(10, rugBottom - rugTop - 10));
+          g.fillRect(rx, ry, 10 + (i % 8), 2);
+        }
+
+        // 5) الأرضية الخشبية العسلية الدافئة في المقدمة
+        const floorGrad = g.createLinearGradient(0, rugBottom, 0, height);
+        floorGrad.addColorStop(0, '#d89f69');
+        floorGrad.addColorStop(0.35, '#e2a971');
+        floorGrad.addColorStop(0.75, '#d59356');
+        floorGrad.addColorStop(1, '#b8763f');
+        g.fillStyle = floorGrad;
+        g.fillRect(0, rugBottom - 1, width, height - rugBottom + 2);
+
+        // ظل ناعم بين السجادة والأرضية الخشبية
+        const rugShadow = g.createLinearGradient(0, rugBottom - 2, 0, rugBottom + 16);
+        rugShadow.addColorStop(0, 'rgba(92, 50, 20, 0.25)');
+        rugShadow.addColorStop(1, 'rgba(92, 50, 20, 0)');
+        g.fillStyle = rugShadow;
+        g.fillRect(0, rugBottom - 2, width, 18);
+
+        // خطوط ألواح الخشب المنظورية
+        const plankRows = 7;
+        for (let r = 0; r <= plankRows; r++) {
+          const t = r / plankRows;
+          const py = rugBottom + Math.pow(t, 1.32) * (height - rugBottom);
+          g.strokeStyle = `rgba(116, 62, 22, ${0.14 + t * 0.1})`;
+          g.lineWidth = 1.2 + t * 1.1;
+          g.beginPath();
+          g.moveTo(0, py);
+          g.lineTo(width, py);
+          g.stroke();
+
+          // عروق خشبية لطيفة ولمعان خفيف على كل صف
+          if (r < plankRows) {
+            const nextT = (r + 1) / plankRows;
+            const nextY = rugBottom + Math.pow(nextT, 1.32) * (height - rugBottom);
+            const bandH = nextY - py;
+            const offset = (r % 2 === 0 ? 0.28 : 0.62) * width;
+            g.strokeStyle = 'rgba(116, 62, 22, 0.14)';
+            g.lineWidth = 1.2;
+            g.beginPath();
+            g.moveTo(offset, py);
+            g.lineTo(offset + (offset - width * 0.5) * 0.14, nextY);
+            g.stroke();
+
+            const offset2 = (r % 2 === 0 ? 0.74 : 0.22) * width;
+            g.beginPath();
+            g.moveTo(offset2, py);
+            g.lineTo(offset2 + (offset2 - width * 0.5) * 0.14, nextY);
+            g.stroke();
+
+            // لمعان ضوء خفيف على اللوح
+            g.fillStyle = r % 2 === 0 ? 'rgba(255, 236, 200, 0.08)' : 'rgba(140, 76, 28, 0.05)';
+            g.fillRect(0, py + 2, width, bandH - 3);
+          }
+        }
+
+        // انعكاس ضوء نهاري ناعم وسط الأرضية الخشبية
+        const floorSheen = g.createRadialGradient(width * 0.52, height * 0.72, 10, width * 0.52, height * 0.72, width * 0.45);
+        floorSheen.addColorStop(0, 'rgba(255, 240, 210, 0.26)');
+        floorSheen.addColorStop(1, 'rgba(255, 240, 210, 0)');
+        g.fillStyle = floorSheen;
+        g.fillRect(0, rugBottom, width, height - rugBottom);
+
+        // إطار تظليل خفيف بالزوايا (Vignette)
+        const vig = g.createRadialGradient(width * 0.5, height * 0.55, width * 0.3, width * 0.5, height * 0.5, width * 0.72);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(92, 52, 22, 0.18)');
+        g.fillStyle = vig;
+        g.fillRect(0, 0, width, height);
+
+        g.restore();
+      }
+
+      function drawBookshelf(g, x, y, w, h, books) {
+        g.fillStyle = '#c48f5a';
+        g.fillRect(x, y, w, h);
+        g.fillStyle = '#9c6c3f';
+        g.fillRect(x + 8, y + 10, w - 16, h * 0.42);
+        g.fillRect(x + 8, y + h * 0.56, w - 16, h * 0.38);
+        // الكتب الملونة على الرف العلوي والسفلي
+        books.forEach((b) => {
+          g.fillStyle = b.c;
+          const bh = h * 0.34 * b.h;
+          g.fillRect(x + 10 + b.x * (w - 20), y + 10 + h * 0.42 - bh, b.w * (w - 20), bh);
+        });
+        books.forEach((b, i) => {
+          g.fillStyle = books[(i + 2) % books.length].c;
+          const bh = h * 0.30 * b.h;
+          g.fillRect(x + 10 + b.x * (w - 20), y + h * 0.56 + h * 0.38 - bh, b.w * (w - 20), bh);
+        });
+      }
+
+      function drawPottedPlant(g, cx, bottomY, size) {
+        // أصيص فخاري
+        g.fillStyle = '#d1b599';
+        g.beginPath();
+        g.moveTo(cx - size * 0.42, bottomY - size * 0.6);
+        g.lineTo(cx + size * 0.42, bottomY - size * 0.6);
+        g.lineTo(cx + size * 0.30, bottomY);
+        g.lineTo(cx - size * 0.30, bottomY);
+        g.closePath();
+        g.fill();
+
+        // أوراق خضراء ناعمة
+        const leaves = [
+          { dx: -0.32, dy: -0.95, rx: 0.25, ry: 0.5, rot: -0.6, c: '#548c4c' },
+          { dx: 0.32, dy: -0.92, rx: 0.24, ry: 0.48, rot: 0.55, c: '#5e9955' },
+          { dx: -0.1, dy: -1.18, rx: 0.22, ry: 0.54, rot: -0.2, c: '#6ba85e' },
+          { dx: 0.14, dy: -1.12, rx: 0.22, ry: 0.5, rot: 0.25, c: '#4c8044' }
+        ];
+        leaves.forEach((lf) => {
+          g.save();
+          g.translate(cx + lf.dx * size, bottomY + lf.dy * size);
+          g.rotate(lf.rot);
+          g.fillStyle = lf.c;
+          g.beginPath();
+          g.ellipse(0, 0, lf.rx * size, lf.ry * size, 0, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        });
+      }
+
+      // ---------- تغيير حجم الكانفاس بتجاوب كامل ----------
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = Math.max(300, rect.width);
+        height = Math.max(240, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const baseSize = Math.min(width * 0.145, height * 0.21);
+        blob.baseRadius = clamp(baseSize, 42, 78);
+
+        floorBounds.top = height * 0.56;
+        floorBounds.bottom = height * 0.89;
+        floorBounds.left = Math.max(52, blob.baseRadius * 0.95);
+        floorBounds.right = width - Math.max(52, blob.baseRadius * 0.95);
+
+        blob.x = clamp(blob.x || width * 0.5, floorBounds.left, floorBounds.right);
+        blob.y = clamp(blob.y || height * 0.75, floorBounds.top, floorBounds.bottom);
+
+        buildBackgroundCache();
+
+        if (dustMotes.length === 0) {
+          for (let i = 0; i < 18; i++) {
+            dustMotes.push({
+              x: Math.random() * width,
+              y: Math.random() * height * 0.8,
+              r: 1.4 + Math.random() * 2.4,
+              vx: 5 + Math.random() * 8,
+              vy: -3 + Math.random() * 6,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+      }
+
+      // ---------- رسم الشخصية (السلايم الأزرق الشفاف اللامع بأدق التفاصيل) ----------
+      function drawSlimeShadow() {
+        const s = blob.scale;
+        const heightRatio = clamp(blob.altitude / 240, 0, 1);
+        const meltSpread = lerp(1, 1.48, blob.melt);
+        const rx = blob.baseRadius * s * (1.02 - heightRatio * 0.38) * meltSpread * (1 + blob.squash * 0.25);
+        const ry = blob.baseRadius * s * 0.22 * (1 - heightRatio * 0.45) * lerp(1, 1.15, blob.melt);
+        const alpha = (0.28 - heightRatio * 0.16) * lerp(1, 1.25, blob.melt);
+
+        ctx.save();
+        ctx.translate(blob.x, blob.y + 4 * s);
+        const shadowGrad = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
+        shadowGrad.addColorStop(0, `rgba(68, 34, 8, ${alpha})`);
+        shadowGrad.addColorStop(0.65, `rgba(68, 34, 8, ${alpha * 0.48})`);
+        shadowGrad.addColorStop(1, 'rgba(68, 34, 8, 0)');
+        ctx.fillStyle = shadowGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDroplets() {
+        for (const d of droplets) {
+          ctx.save();
+          ctx.translate(d.x, d.y);
+          const wobble = 1 + Math.sin(state.time * 5 + d.phase) * 0.08;
+          const rx = d.r * 1.35 * wobble;
+          const ry = d.r * 0.56 / wobble;
+
+          // ظل صغير تحت القطرة
+          ctx.fillStyle = 'rgba(70, 35, 10, 0.18)';
+          ctx.beginPath();
+          ctx.ellipse(0, ry * 0.55, rx * 0.95, ry * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // جسم القطرة الأزرق اللامع
+          const dg = ctx.createRadialGradient(-rx * 0.25, -ry * 0.4, 1, 0, 0, rx);
+          dg.addColorStop(0, '#9beeff');
+          dg.addColorStop(0.45, '#19a9ff');
+          dg.addColorStop(1, '#0068cc');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, Math.PI, 0, false);
+          ctx.quadraticCurveTo(rx, ry * 0.65, 0, ry * 0.68);
+          ctx.quadraticCurveTo(-rx, ry * 0.65, -rx, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // لمعة بيضاء
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.beginPath();
+          ctx.ellipse(-rx * 0.3, -ry * 0.22, rx * 0.26, ry * 0.2, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // رسم ذراع زرقاء شفافة بكف لطيف بأصابع مستديرة (مثل المشاهد 4 و 5 و 6)
+      function drawArm(side, radius, limbScale, pose) {
+        if (limbScale < 0.04) return;
+        ctx.save();
+        // نقطة الكتف على جانبي الكرة
+        const shoulderX = side * radius * 0.84;
+        const shoulderY = -radius * 0.05;
+        ctx.translate(shoulderX, shoulderY);
+
+        let angle = side * 0.32;
+        let stretch = 1;
+
+        if (pose === 'wave') {
+          angle = side * (-0.38 + Math.sin(state.time * 12) * 0.32);
+          stretch = 1.08;
+        } else if (pose === 'excited' || pose === 'jump') {
+          angle = side * (-0.68 + Math.sin(state.time * 10 + side) * 0.08);
+          stretch = 1.12;
+        } else if (pose === 'run') {
+          const swing = Math.sin(blob.runCycle) * side;
+          angle = -0.15 + swing * 0.65;
+          stretch = 0.96;
+        } else if (pose === 'sad') {
+          angle = side * 0.95;
+          stretch = 0.9;
+        } else if (pose === 'carry') {
+          angle = side * (-0.52 + Math.sin(state.time * 14 + side * 2) * 0.25);
+        } else if (pose === 'loved') {
+          angle = side * (-0.25 + Math.sin(state.time * 8 + side) * 0.14);
+        } else if (pose === 'sleepy') {
+          angle = side * 0.82;
+          stretch = 0.85;
+        } else if (pose === 'grumpy') {
+          angle = side * (0.45 + Math.sin(state.time * 24) * 0.06);
+        } else if (pose === 'dizzy') {
+          angle = side * (-0.4 + Math.sin(state.time * 9 + side * 2.5) * 0.55);
+        } else {
+          // تنفس طبيعي لطيف وترحيب خفيف
+          angle = side * (0.12 + Math.sin(state.time * 2.8 + side * 0.5) * 0.14);
+        }
+
+        ctx.rotate(angle);
+        ctx.scale(limbScale * stretch, limbScale);
+
+        const armLen = radius * 0.44;
+        const armThick = radius * 0.18;
+
+        // تدرج السلايم للذراع
+        const ag = ctx.createLinearGradient(0, -armThick, side * armLen, armThick);
+        ag.addColorStop(0, '#0f94f2');
+        ag.addColorStop(0.55, '#3ec7ff');
+        ag.addColorStop(1, '#0871d4');
+
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.moveTo(0, -armThick * 0.7);
+        ctx.quadraticCurveTo(side * armLen * 0.55, -armThick * 0.9, side * armLen, -armThick * 0.45);
+        ctx.lineTo(side * armLen, armThick * 0.45);
+        ctx.quadraticCurveTo(side * armLen * 0.55, armThick * 0.95, 0, armThick * 0.75);
+        ctx.closePath();
+        ctx.fill();
+
+        // لمعة الذراع
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(side * armLen * 0.46, -armThick * 0.36, armLen * 0.34, armThick * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // الكف المستدير والأصابع الأربعة اللطيفة
+        ctx.translate(side * armLen * 1.05, 0);
+        ctx.fillStyle = '#20b0ff';
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        const fingerAngles = pose === 'run'
+          ? [-0.5, 0.0, 0.5] // قبضة مرحة أثناء الجري
+          : [-0.95, -0.35, 0.25, 0.85];
+        const fingerLen = pose === 'run' ? radius * 0.14 : radius * 0.22;
+
+        fingerAngles.forEach((fa) => {
+          ctx.save();
+          ctx.rotate(side > 0 ? fa : Math.PI - fa);
+          const fg = ctx.createRadialGradient(fingerLen * 0.4, -2, 1, fingerLen * 0.4, 0, fingerLen);
+          fg.addColorStop(0, '#85e6ff');
+          fg.addColorStop(0.65, '#19a7ff');
+          fg.addColorStop(1, '#026fd1');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.ellipse(fingerLen * 0.55, 0, fingerLen * 0.58, radius * 0.078, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // لمعة صغيرة على الكف
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath();
+        ctx.arc(-side * radius * 0.02, -radius * 0.06, radius * 0.055, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // رسم قدم زرقاء شفافة ممتلئة (مثل المشاهد 4 و 5 و 6)
+      function drawLeg(side, radius, limbScale, pose) {
+        if (limbScale < 0.04) return;
+        ctx.save();
+
+        let hipX = side * radius * 0.34;
+        let hipY = radius * 0.72;
+        let legAngle = 0;
+        let footTilt = side * 0.12;
+        let legLen = radius * 0.36;
+
+        if (pose === 'run') {
+          const swing = Math.sin(blob.runCycle + (side < 0 ? 0 : Math.PI));
+          hipY -= Math.max(0, swing) * radius * 0.22;
+          hipX += swing * radius * 0.22;
+          legAngle = swing * 0.55;
+          footTilt = -swing * 0.4;
+          legLen = radius * 0.34;
+        } else if (pose === 'jump' || pose === 'excited') {
+          hipY -= radius * 0.08;
+          legAngle = side * -0.28;
+          footTilt = side * 0.35;
+          legLen = radius * 0.30;
+        } else if (pose === 'carry') {
+          legAngle = Math.sin(state.time * 13 + side * 2) * 0.32;
+          footTilt = legAngle * 0.8;
+        } else if (pose === 'sad') {
+          legLen = radius * 0.28;
+        }
+
+        ctx.translate(hipX, hipY);
+        ctx.rotate(legAngle);
+        ctx.scale(limbScale, limbScale);
+
+        const legW = radius * 0.19;
+        // الساق
+        const lg = ctx.createLinearGradient(-legW, 0, legW, legLen);
+        lg.addColorStop(0, '#0477d9');
+        lg.addColorStop(0.5, '#2db9ff');
+        lg.addColorStop(1, '#097ee3');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.roundRect(-legW * 0.68, -radius * 0.08, legW * 1.36, legLen + radius * 0.12, legW * 0.5);
+        ctx.fill();
+
+        // القدم الممتلئة اللامعة
+        ctx.translate(0, legLen);
+        ctx.rotate(footTilt);
+        const footRx = radius * 0.28;
+        const footRy = radius * 0.16;
+        const fg = ctx.createRadialGradient(-footRx * 0.25, -footRy * 0.4, 2, 0, 0, footRx * 1.2);
+        fg.addColorStop(0, '#85e6ff');
+        fg.addColorStop(0.5, '#19a7ff');
+        fg.addColorStop(1, '#005ec2');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.ellipse(side * footRx * 0.22, 0, footRx, footRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // حد علوي لامع للقدم
+        ctx.fillStyle = 'rgba(255,255,255,0.62)';
+        ctx.beginPath();
+        ctx.ellipse(side * footRx * 0.1, -footRy * 0.42, footRx * 0.44, footRy * 0.28, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // بناء مسار الكرة المرنة أو بركة السلايم المموجة بسلاسة
+      function buildBodyPath(radius, melt) {
+        const count = 40;
+        const pts = [];
+        const squashX = 1 + blob.squash * 0.36;
+        const squashY = 1 - blob.squash * 0.34;
+        const speedWob = clamp(Math.hypot(blob.vx, blob.vy) / 550, 0, 0.22);
+
+        for (let i = 0; i < count; i++) {
+          const theta = (i / count) * Math.PI * 2;
+          const cos = Math.cos(theta);
+          const sin = Math.sin(theta);
+
+          // 1) إحداثيات الكرة المطاطية المموجة
+          const jellyWave =
+            Math.sin(theta * 3 + state.time * 6.5) * 0.025 * (0.25 + blob.wobbleEnergy) +
+            Math.cos(theta * 4 - state.time * 5.2) * 0.015 * blob.wobbleEnergy;
+
+          const sphereX = cos * radius * squashX * (1 + jellyWave + speedWob * 0.35);
+          const sphereY = sin * radius * squashY * (1 - jellyWave * 0.7);
+
+          // 2) إحداثيات بركة السلايم الذائبة على الأرض (المشهد 1)
+          const waveLobe =
+            1 +
+            Math.sin(theta * 4 + state.time * 2.8) * 0.09 +
+            Math.cos(theta * 6 - state.time * 3.4) * 0.055;
+
+          const puddleRx = radius * 1.62 * waveLobe;
+          let puddleY;
+          if (sin < 0) {
+            // قبة علوية متموجة كالسلايم الطري
+            const mound = Math.pow(Math.abs(sin), 1.35) * radius * 0.62;
+            const ripple = Math.sin(cos * 5 + state.time * 3.8) * radius * 0.065;
+            puddleY = radius * 0.74 - mound + ripple;
+          } else {
+            // قاعدة مسطحة عريضة ملتصقة بالأرضية
+            puddleY = radius * 0.74 + Math.pow(sin, 0.72) * radius * 0.26;
+          }
+          const puddleX = cos * puddleRx + blob.smearX * (sin < 0 ? 0.55 : 0.25);
+
+          pts.push({
+            x: lerp(sphereX, puddleX, melt),
+            y: lerp(sphereY, puddleY + blob.smearY * 0.15, melt)
+          });
+        }
+
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const p0 = pts[(i - 1 + count) % count];
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % count];
+          const midX = (p1.x + p2.x) * 0.5;
+          const midY = (p1.y + p2.y) * 0.5;
+          if (i === 0) {
+            ctx.moveTo((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5);
+          }
+          ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
+        }
+        ctx.closePath();
+      }
+
+      // رسم ملامح الوجه التعبيرية المتغيرة حسب المشاعر
+      function drawFace(radius, melt, faceAlpha) {
+        if (faceAlpha < 0.03) return;
+        ctx.save();
+
+        // إزاحة الوجه قليلاً باتجاه الحركة أو المؤشر لمنح إحساس ثلاثي الأبعاد
+        const lookOffsetX = blob.eyeLookX * radius * 0.16;
+        const lookOffsetY = blob.eyeLookY * radius * 0.10;
+        const squashY = lerp(1, 0.42, melt);
+        const yDrop = lerp(0, radius * 0.48, melt);
+
+        ctx.translate(lookOffsetX, yDrop + lookOffsetY);
+        ctx.scale(1 + melt * 0.15, squashY);
+        ctx.globalAlpha = faceAlpha;
+
+        const eyeSep = radius * 0.30;
+        const eyeY = -radius * 0.10;
+        const eyeRx = radius * 0.185;
+        const eyeRy = radius * 0.245;
+        const emo = blob.emotion;
+        const blinking = blob.blinkProgress > 0.05;
+
+        // الخدود الوردية الخجولة (تتوهج مع الحب والسعادة!)
+        const blushStrength = emo === 'loved' ? 0.65 : emo === 'excited' ? 0.42 : emo === 'happy' ? 0.2 : blob.blush;
+        if (blushStrength > 0.05) {
+          ctx.fillStyle = `rgba(255, 110, 165, ${blushStrength})`;
+          ctx.beginPath();
+          ctx.ellipse(-eyeSep * 1.48, eyeY + eyeRy * 0.95, radius * 0.14, radius * 0.078, 0, 0, Math.PI * 2);
+          ctx.ellipse(eyeSep * 1.48, eyeY + eyeRy * 0.95, radius * 0.14, radius * 0.078, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // رسم العينين حسب الشعور
+        [-1, 1].forEach((side) => {
+          const ex = side * eyeSep;
+          ctx.save();
+          ctx.translate(ex, eyeY);
+
+          if (emo === 'excited' || (emo === 'happy' && blob.altitude > 18)) {
+            // عيون قوسية مغلقة ضاحكة (المشهد 6)
+            ctx.strokeStyle = '#0e1b33';
+            ctx.lineWidth = Math.max(4, radius * 0.088);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, eyeRy * 0.22, eyeRx * 0.88, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+          } else if (emo === 'loved') {
+            // عيون على شكل قلوب وردية لامعة
+            const hs = eyeRx * 1.15;
+            ctx.fillStyle = '#ff367e';
+            ctx.beginPath();
+            ctx.moveTo(0, hs * 0.62);
+            ctx.bezierCurveTo(-hs * 1.25, -hs * 0.12, -hs * 0.85, -hs * 1.1, 0, -hs * 0.35);
+            ctx.bezierCurveTo(hs * 0.85, -hs * 1.1, hs * 1.25, -hs * 0.12, 0, hs * 0.62);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.beginPath();
+            ctx.ellipse(-hs * 0.32, -hs * 0.28, hs * 0.22, hs * 0.14, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (emo === 'dizzy') {
+            // عيون حلزونية دوّارة للدوخة
+            ctx.fillStyle = '#fff';
+            ctx.strokeStyle = '#0d4e99';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, eyeRx * 1.02, eyeRy * 0.92, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.rotate(state.time * 7 * side);
+            ctx.strokeStyle = '#0f1c36';
+            ctx.lineWidth = Math.max(2.6, radius * 0.048);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (let t = 0; t < Math.PI * 4.5; t += 0.25) {
+              const rr = (t / (Math.PI * 4.5)) * eyeRx * 0.78;
+              const px = Math.cos(t) * rr;
+              const py = Math.sin(t) * rr;
+              if (t === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          } else if (blinking || emo === 'sleepy') {
+            // جفون ناعسة أو رمشة طبيعية
+            if (emo === 'sleepy' && !blinking) {
+              // عين نصف مغلقة
+              ctx.fillStyle = '#fff';
+              ctx.beginPath();
+              ctx.ellipse(0, eyeRy * 0.1, eyeRx * 0.92, eyeRy * 0.52, 0, 0, Math.PI);
+              ctx.fill();
+              ctx.fillStyle = '#122038';
+              ctx.beginPath();
+              ctx.arc(0, eyeRy * 0.22, eyeRx * 0.45, 0, Math.PI);
+              ctx.fill();
+              ctx.strokeStyle = '#0c1f3d';
+              ctx.lineWidth = Math.max(3.5, radius * 0.07);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.arc(0, eyeRy * 0.05, eyeRx * 0.95, 0.15, Math.PI - 0.15);
+              ctx.stroke();
+            } else {
+              ctx.strokeStyle = '#0f1e38';
+              ctx.lineWidth = Math.max(3.5, radius * 0.075);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(-eyeRx * 0.85, eyeRy * 0.08);
+              ctx.quadraticCurveTo(0, eyeRy * 0.35, eyeRx * 0.85, eyeRy * 0.08);
+              ctx.stroke();
+            }
+          } else {
+            // العيون الكلاسيكية الكبيرة اللامعة (المشاهد 3، 4، 5)
+            const rScale = emo === 'surprised' ? 1.15 : 1.0;
+            const eRx = eyeRx * rScale;
+            const eRy = eyeRy * rScale;
+
+            // بياض العين مع ظل أزرق خفيف
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, eRx, eRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0, 74, 153, 0.32)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // البؤبؤ الداكن الكبير
+            const px = blob.eyeLookX * eRx * 0.34;
+            const py = blob.eyeLookY * eRy * 0.25 + (emo === 'sad' ? eRy * 0.16 : 0);
+            const pScale = emo === 'surprised' ? 0.65 : emo === 'sad' ? 0.86 : 0.78;
+            ctx.fillStyle = '#111d36';
+            ctx.beginPath();
+            ctx.ellipse(px, py, eRx * pScale, eRy * pScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // لمعة بيضاء مزدوجة مشرقة
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(px - eRx * 0.22, py - eRy * 0.24, eRx * 0.26, eRy * 0.22, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + eRx * 0.24, py + eRy * 0.24, eRx * 0.11, 0, Math.PI * 2);
+            ctx.fill();
+
+            // بريق دموع حزينة
+            if (emo === 'sad') {
+              ctx.fillStyle = 'rgba(130, 224, 255, 0.85)';
+              ctx.beginPath();
+              ctx.ellipse(-eRx * 0.15, eRy * 0.72, eRx * 0.55, eRy * 0.2, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // الحاجب الكرتوني اللطيف
+          if (emo !== 'sleepy' && melt < 0.75) {
+            ctx.strokeStyle = '#004799';
+            ctx.lineWidth = Math.max(3.4, radius * 0.068);
+            ctx.lineCap = 'round';
+            const by = -eyeRy * (emo === 'surprised' || emo === 'excited' ? 1.48 : 1.25);
+            ctx.beginPath();
+            if (emo === 'grumpy') {
+              ctx.moveTo(-side * eyeRx * 0.7, by + eyeRy * 0.36);
+              ctx.lineTo(side * eyeRx * 0.7, by - eyeRy * 0.1);
+            } else if (emo === 'sad') {
+              ctx.moveTo(-side * eyeRx * 0.75, by - eyeRy * 0.16);
+              ctx.quadraticCurveTo(0, by - eyeRy * 0.08, side * eyeRx * 0.7, by + eyeRy * 0.28);
+            } else {
+              ctx.moveTo(-eyeRx * 0.65, by + 2);
+              ctx.quadraticCurveTo(0, by - eyeRy * 0.28, eyeRx * 0.65, by + 2);
+            }
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        });
+
+        // الفم واللسان الوردي
+        const mouthY = radius * 0.24;
+        ctx.save();
+        ctx.translate(0, mouthY);
+
+        if (emo === 'happy' || emo === 'excited' || emo === 'loved') {
+          const mw = radius * (emo === 'excited' ? 0.31 : 0.26);
+          const mh = radius * (emo === 'excited' ? 0.30 : 0.24);
+          // تجويف الفم
+          ctx.fillStyle = '#3b1024';
+          ctx.beginPath();
+          ctx.moveTo(-mw, -mh * 0.22);
+          ctx.quadraticCurveTo(0, -mh * 0.05, mw, -mh * 0.22);
+          ctx.bezierCurveTo(mw * 0.92, mh * 0.98, -mw * 0.92, mh * 0.98, -mw, -mh * 0.22);
+          ctx.closePath();
+          ctx.fill();
+
+          // اللسان الوردي داخل الفم
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = '#ff6b93';
+          ctx.beginPath();
+          ctx.ellipse(0, mh * 0.62, mw * 0.66, mh * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (emo === 'surprised') {
+          // فم دائري صغير متفاجئ
+          ctx.fillStyle = '#3b1024';
+          ctx.beginPath();
+          ctx.ellipse(0, radius * 0.05, radius * 0.12, radius * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ff6b93';
+          ctx.beginPath();
+          ctx.ellipse(0, radius * 0.13, radius * 0.08, radius * 0.07, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (emo === 'sad') {
+          ctx.strokeStyle = '#182442';
+          ctx.lineWidth = Math.max(3.4, radius * 0.068);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, radius * 0.18, radius * 0.17, Math.PI * 1.18, Math.PI * 1.82);
+          ctx.stroke();
+        } else if (emo === 'dizzy') {
+          ctx.strokeStyle = '#182442';
+          ctx.lineWidth = Math.max(3, radius * 0.058);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-radius * 0.2, 2);
+          ctx.quadraticCurveTo(-radius * 0.1, -6, 0, 2);
+          ctx.quadraticCurveTo(radius * 0.1, 10, radius * 0.2, 2);
+          ctx.stroke();
+        } else if (emo === 'grumpy') {
+          ctx.strokeStyle = '#182442';
+          ctx.lineWidth = Math.max(3.6, radius * 0.07);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-radius * 0.18, radius * 0.08);
+          ctx.quadraticCurveTo(0, -radius * 0.03, radius * 0.18, radius * 0.08);
+          ctx.stroke();
+        } else if (emo === 'sleepy') {
+          ctx.fillStyle = '#3b1024';
+          ctx.beginPath();
+          ctx.ellipse(0, radius * 0.06, radius * 0.07, radius * 0.05 + Math.sin(state.time * 2.5) * 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // رسم الأشعة الصفراء المرحة فوق الرأس (تماماً مثل المشاهد 3 و 4 و 6)
+      function drawExclamationRays(cx, cy, radius) {
+        if (blob.rayAlpha < 0.04) return;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalAlpha = blob.rayAlpha;
+
+        const side = blob.facing;
+        const raySpecs = [
+          { angle: side * 0.35 - Math.PI * 0.5, len: radius * 0.48, dist: radius * 1.18 },
+          { angle: side * 0.68 - Math.PI * 0.5, len: radius * 0.56, dist: radius * 1.15 }
+        ];
+
+        const pulse = 1 + Math.sin(state.time * 16) * 0.08;
+
+        raySpecs.forEach((r) => {
+          ctx.save();
+          ctx.rotate(r.angle);
+          ctx.translate(0, -r.dist * pulse);
+          // ظل برتقالي خفيف تحت الشعاع الأصفر
+          ctx.fillStyle = '#f5a623';
+          ctx.beginPath();
+          ctx.moveTo(-4, 2);
+          ctx.lineTo(-10, -r.len + 2);
+          ctx.lineTo(10, -r.len + 2);
+          ctx.lineTo(4, 2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ffe55c';
+          ctx.beginPath();
+          ctx.moveTo(-3.5, 0);
+          ctx.lineTo(-9, -r.len);
+          ctx.lineTo(9, -r.len);
+          ctx.lineTo(3.5, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      // رسم النجوم الدوارة فوق الرأس عند الدوخة
+      function drawDizzyStars(cx, cy, radius) {
+        if (blob.emotion !== 'dizzy' || blob.melt > 0.5) return;
+        ctx.save();
+        ctx.translate(cx, cy - radius * 1.05);
+        for (let i = 0; i < 3; i++) {
+          const a = state.time * 4.2 + (i * Math.PI * 2) / 3;
+          const sx = Math.cos(a) * radius * 0.68;
+          const sy = Math.sin(a) * radius * 0.16;
+          drawStarShape(sx, sy, 10 * blob.scale, '#ffd84d', '#e69500');
+        }
+        ctx.restore();
+      }
+
+      function drawStarShape(x, y, r, fill, stroke) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rr = i % 2 === 0 ? r : r * 0.45;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawCharacter() {
+        const s = blob.scale;
+        const r = blob.baseRadius * s;
+        const centerY = blob.y - blob.altitude - r * 0.92 + blob.melt * r * 0.28;
+        const speed = Math.hypot(blob.vx, blob.vy);
+
+        // تحديد وضعية الأطراف حسب الحالة
+        let pose = 'idle';
+        if (blob.carried) pose = 'carry';
+        else if (blob.altitude > 14) pose = 'jump';
+        else if (speed > 45 && blob.melt < 0.25) pose = 'run';
+        else if (blob.armWaveTimer > 0) pose = 'wave';
+        else pose = blob.emotion;
+
+        // الأشعة الصفراء حول الرأس
+        drawExclamationRays(blob.x, centerY, r);
+
+        ctx.save();
+        ctx.translate(blob.x, centerY);
+        ctx.rotate(blob.tilt);
+
+        // 1) رسم القدمين خلف/أسفل الجسم
+        if (blob.limbsScale > 0.04) {
+          drawLeg(-1, r, blob.limbsScale, pose);
+          drawLeg(1, r, blob.limbsScale, pose);
+        }
+
+        // 2) رسم الذراعين على الجانبين
+        if (blob.limbsScale > 0.04) {
+          drawArm(-1, r, blob.limbsScale, pose);
+          drawArm(1, r, blob.limbsScale, pose);
+        }
+
+        // 3) جسم السلايم الأزرق اللامع الشفاف
+        ctx.save();
+        buildBodyPath(r, blob.melt);
+
+        // تدرج أزرق سماوي متوهج
+        const bodyGrad = ctx.createRadialGradient(-r * 0.24, -r * 0.34, r * 0.1, 0, r * 0.12, r * 1.48);
+        bodyGrad.addColorStop(0, '#7de6ff');
+        bodyGrad.addColorStop(0.32, '#22b0ff');
+        bodyGrad.addColorStop(0.75, '#0888eb');
+        bodyGrad.addColorStop(1, '#0059b8');
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+
+        // قص التأثيرات الضوئية داخل جسم السلايم
+        ctx.save();
+        ctx.clip();
+
+        // انعكاس ضوء الأرضية الخشبية الدافئة أسفل الجسم
+        const bounceGrad = ctx.createLinearGradient(0, r * 0.35, 0, r * 1.05);
+        bounceGrad.addColorStop(0, 'rgba(255, 224, 178, 0)');
+        bounceGrad.addColorStop(1, 'rgba(130, 232, 255, 0.36)');
+        ctx.fillStyle = bounceGrad;
+        ctx.fillRect(-r * 2, r * 0.2, r * 4, r * 1.1);
+
+        // فقاعات هواء صغيرة شفافة داخل جسم السلايم
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        for (let i = 0; i < 4; i++) {
+          const bx = Math.sin(state.time * 0.9 + i * 2.2) * r * 0.45;
+          const by = Math.cos(state.time * 1.1 + i * 1.7) * r * 0.35 + blob.melt * r * 0.35;
+          ctx.beginPath();
+          ctx.arc(bx, by, (3 + (i % 3) * 2) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // شرائط انعكاس لامعة عندما يصبح بركة سلايم (المشهد 1)
+        if (blob.melt > 0.2) {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 * blob.melt})`;
+          ctx.lineWidth = 4.5 * s;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.88, r * 0.52 + Math.sin(state.time * 3) * 3);
+          ctx.quadraticCurveTo(-r * 0.3, r * 0.32, r * 0.1, r * 0.5);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(185, 244, 255, ${0.45 * blob.melt})`;
+          ctx.lineWidth = 3 * s;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.55, r * 0.72);
+          ctx.quadraticCurveTo(r * 0.15, r * 0.82, r * 0.88, r * 0.65);
+          ctx.stroke();
+        }
+
+        // اللمعة البلاستيكية البيضاء المنحنية في الأعلى واليسار (مثل الصورة)
+        ctx.fillStyle = `rgba(255, 255, 255, ${lerp(0.76, 0.5, blob.melt)})`;
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.36, -r * 0.48 + blob.melt * r * 0.72, r * 0.26, r * 0.11, -0.58, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${lerp(0.82, 0.55, blob.melt)})`;
+        ctx.beginPath();
+        ctx.arc(-r * 0.56, -r * 0.22 + blob.melt * r * 0.6, r * 0.068, 0, Math.PI * 2);
+        ctx.fill();
+
+        // لمعان خفيف عند الحافة اليمنى السفلية
+        ctx.strokeStyle = 'rgba(130, 235, 255, 0.48)';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.arc(0, r * 0.06, r * 0.86, 0.2, 1.35);
+        ctx.stroke();
+
+        ctx.restore(); // إنهاء clip
+
+        // إطار شفاف خفيف جداً لإبراز الحافة اللامعة فوق الخشب
+        ctx.strokeStyle = 'rgba(0, 82, 168, 0.28)';
+        ctx.lineWidth = 2.2 * s;
+        ctx.stroke();
+        ctx.restore();
+
+        // 4) الوجه اللطيف بتعبيراته
+        drawFace(r, blob.melt, blob.faceAlpha);
+
+        ctx.restore();
+
+        // 5) نجوم الدوخة
+        drawDizzyStars(blob.x, centerY, r);
+      }
+
+      // ---------- رسم خطوط السرعة والفقاعات والجسيمات ----------
+      function drawMotionLines() {
+        for (const m of motionLines) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${m.life * 0.82})`;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (m.type === 'jump') {
+            ctx.arc(m.x, m.y, m.len, 0.4, 1.2);
+          } else {
+            ctx.moveTo(m.x, m.y);
+            ctx.lineTo(m.x + m.dir * m.len, m.y + (m.type === 'roll' ? -3 : 1));
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawBubbles() {
+        for (const b of bubbles) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.scale(b.scale, b.scale);
+
+          if (b.kind === 'star') {
+            ctx.rotate(Math.sin(state.time * 3 + b.phase) * 0.25);
+            // هالة ذهبية
+            const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, b.r * 1.4);
+            glow.addColorStop(0, 'rgba(255, 232, 102, 0.85)');
+            glow.addColorStop(1, 'rgba(255, 232, 102, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, b.r * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+            drawStarShape(0, 0, b.r, '#ffe45e', '#eb9800');
+          } else {
+            const bg = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.3, 2, 0, 0, b.r);
+            bg.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+            bg.addColorStop(0.55, 'rgba(135, 224, 255, 0.32)');
+            bg.addColorStop(0.85, 'rgba(255, 168, 220, 0.42)');
+            bg.addColorStop(1, 'rgba(255, 255, 255, 0.72)');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.ellipse(-b.r * 0.34, -b.r * 0.34, b.r * 0.28, b.r * 0.14, -0.65, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = clamp(p.life, 0, 1);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot || 0);
+
+          if (p.kind === 'heart') {
+            const hs = p.size;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.moveTo(0, hs * 0.48);
+            ctx.bezierCurveTo(-hs * 0.95, -hs * 0.1, -hs * 0.7, -hs * 0.88, 0, -hs * 0.25);
+            ctx.bezierCurveTo(hs * 0.7, -hs * 0.88, hs * 0.95, -hs * 0.1, 0, hs * 0.48);
+            ctx.fill();
+          } else if (p.kind === 'star') {
+            drawStarShape(0, 0, p.size, p.color, '#ffffff');
+          } else if (p.kind === 'tear') {
+            ctx.fillStyle = '#62d7ff';
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size);
+            ctx.quadraticCurveTo(p.size * 0.85, p.size * 0.25, 0, p.size);
+            ctx.quadraticCurveTo(-p.size * 0.85, p.size * 0.25, 0, -p.size);
+            ctx.fill();
+          } else if (p.kind === 'zzz') {
+            ctx.fillStyle = '#0d5db8';
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.font = `900 ${Math.round(p.size)}px Cairo, sans-serif`;
+            ctx.strokeText('Z', 0, 0);
+            ctx.fillText('Z', 0, 0);
+          } else if (p.kind === 'steam') {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.kind === 'dust') {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawDustMotes() {
+        for (const d of dustMotes) {
+          const alpha = 0.2 + Math.sin(state.time * 1.4 + d.phase) * 0.15;
+          ctx.fillStyle = `rgba(255, 250, 230, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // ---------- تحديث الفيزياء والمنطق في كل إطار ----------
+      function update(dt) {
+        state.time += dt;
+
+        // تهدئة مؤقت النقرات السريعة
+        if (state.rapidTapTimer > 0) {
+          state.rapidTapTimer -= dt;
+          if (state.rapidTapTimer <= 0) state.rapidTapCount = 0;
+        }
+
+        // مقياس العمق حسب موضع الشخصية بين السجادة والمقدمة
+        const depthT = clamp((blob.y - floorBounds.top) / Math.max(1, floorBounds.bottom - floorBounds.top), 0, 1);
+        blob.scale = lerp(0.76, 1.06, depthT);
+
+        // انتقال تدريجي ناعم لحالة الذوبان (السلايم)
+        const meltSpeed = blob.targetMelt > blob.melt ? 10.5 : 8.5;
+        blob.melt = lerp(blob.melt, blob.targetMelt, clamp(dt * meltSpeed, 0, 1));
+        if (Math.abs(blob.melt - blob.targetMelt) < 0.002) blob.melt = blob.targetMelt;
+
+        // تسلسل إعادة التشكيل المطابق للمشاهد (1 -> 2 كرة -> 3 وجه -> 4 أطراف)
+        if (blob.targetMelt === 0 && blob.melt < 0.65) {
+          blob.reformTimer += dt;
+          if (blob.reformTimer < 0.22) {
+            // المشهد 2: كرة زرقاء لامعة بدون وجه أو أطراف
+            blob.faceAlpha = lerp(blob.faceAlpha, 0, dt * 15);
+            blob.limbsScale = lerp(blob.limbsScale, 0, dt * 15);
+          } else if (blob.reformTimer < 0.50) {
+            // المشهد 3: ظهور الوجه والأشعة الصفراء
+            blob.faceAlpha = lerp(blob.faceAlpha, 1, dt * 13);
+            blob.limbsScale = lerp(blob.limbsScale, 0, dt * 10);
+          } else {
+            // المشهد 4: انبثاق الذراعين والقدمين بنطّة مرنة!
+            const p = clamp((blob.reformTimer - 0.50) / 0.32, 0, 1);
+            blob.faceAlpha = lerp(blob.faceAlpha, 1, dt * 14);
+            blob.limbsScale = p >= 1 ? 1 : easeOutBack(p);
+          }
+        } else {
+          // إخفاء الوجه والأطراف تدريجياً أثناء الذوبان
+          blob.faceAlpha = lerp(blob.faceAlpha, clamp(1 - blob.melt * 1.15, 0, 1), dt * 14);
+          blob.limbsScale = lerp(blob.limbsScale, clamp(1 - blob.melt * 2.1, 0, 1), dt * 14);
+        }
+
+        // فيزياء الارتداد المطاطي (Squash & Stretch Spring)
+        const k = 155;
+        const damping = 11.5;
+        const acc = -k * blob.squash - damping * blob.squashVel;
+        blob.squashVel += acc * dt;
+        blob.squash += blob.squashVel * dt;
+        blob.wobbleEnergy = Math.max(0, blob.wobbleEnergy - dt * 1.6);
+
+        // حركة ميلان الجسم
+        const targetTilt = blob.carried
+          ? clamp(state.pointer.vx * 0.0005, -0.35, 0.35)
+          : clamp(blob.vx * 0.00045, -0.22, 0.22);
+        blob.tiltVel += (-90 * (blob.tilt - targetTilt) - 10 * blob.tiltVel) * dt;
+        blob.tilt += blob.tiltVel * dt;
+
+        // تقليص أثر المطّ عند سحب السلايم
+        blob.smearX = lerp(blob.smearX, 0, dt * 7);
+        blob.smearY = lerp(blob.smearY, 0, dt * 7);
+        blob.blush = Math.max(0, blob.blush - dt * 0.3);
+
+        // التحكم بلوحة المفاتيح (الأسهم أو WASD)
+        let moveInputX = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+        let moveInputY = (state.keys.down ? 1 : 0) - (state.keys.up ? 1 : 0);
+
+        if ((moveInputX !== 0 || moveInputY !== 0) && !blob.carried) {
+          state.lastInteractionTime = state.time;
+          blob.targetX = null;
+          blob.targetY = null;
+          const speed = blob.melt > 0.45 ? 165 : 290;
+          const len = Math.hypot(moveInputX, moveInputY);
+          blob.vx = lerp(blob.vx, (moveInputX / len) * speed, dt * 10);
+          blob.vy = lerp(blob.vy, (moveInputY / len) * speed * 0.65, dt * 10);
+          if (Math.abs(moveInputX) > 0.1) blob.facing = moveInputX > 0 ? 1 : -1;
+          if (blob.melt > 0.45) {
+            blob.smearX = clamp(-blob.vx * 0.09, -28, 28);
+          }
+          if (blob.emotion === 'sleepy') setEmotion('happy', { duration: 3, silent: true });
+        } else if (!blob.carried && !state.pointer.draggingBlob) {
+          // التوجه إلى الهدف عند النقر على الأرض
+          if (blob.targetX !== null && blob.targetY !== null && blob.melt < 0.45) {
+            const dx = blob.targetX - blob.x;
+            const dy = blob.targetY - blob.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 14) {
+              blob.targetX = null;
+              blob.targetY = null;
+              blob.vx *= 0.4;
+              blob.vy *= 0.4;
+            } else {
+              const spd = clamp(dist * 3.1, 140, 310);
+              blob.vx = lerp(blob.vx, (dx / dist) * spd, dt * 10);
+              blob.vy = lerp(blob.vy, (dy / dist) * spd, dt * 10);
+              if (Math.abs(dx) > 6) blob.facing = dx > 0 ? 1 : -1;
+            }
+          } else {
+            blob.vx *= Math.pow(0.06, dt);
+            blob.vy *= Math.pow(0.06, dt);
+          }
+        }
+
+        // تحديث الموضع ضمن حدود الأرضية
+        if (!blob.carried && !state.pointer.draggingBlob) {
+          blob.x += blob.vx * dt;
+          blob.y += blob.vy * dt;
+          blob.x = clamp(blob.x, floorBounds.left, floorBounds.right);
+          blob.y = clamp(blob.y, floorBounds.top, floorBounds.bottom);
+        }
+
+        // فيزياء الجاذبية والقفز
+        if (!blob.carried && (blob.altitude > 0 || blob.vz > 0)) {
+          blob.altitude += blob.vz * dt;
+          blob.vz -= 1380 * dt;
+          if (blob.altitude <= 0) {
+            blob.altitude = 0;
+            const impact = clamp(Math.abs(blob.vz) / 680, 0.25, 1);
+            if (impact > 0.65 && Math.abs(blob.vx) > 220) {
+              // ارتداد مطاطي ممتع عند الرمي القوي
+              blob.vz = Math.abs(blob.vz) * 0.38;
+              blob.vx *= 0.72;
+              blob.squash = 0.45;
+              blob.squashVel = 2.6;
+              blob.wobbleEnergy = 1.2;
+              SoundEngine.playLand(impact);
+              spawnDust(blob.x, blob.y, 7);
+              if (impact > 0.85) setEmotion('dizzy', { duration: 3.4 });
+            } else {
+              blob.vz = 0;
+              blob.squash = 0.36 * impact;
+              blob.squashVel = 2.4 * impact;
+              blob.wobbleEnergy = 0.9;
+              SoundEngine.playLand(impact);
+              spawnDust(blob.x, blob.y, 6);
+            }
+          }
+        }
+
+        // دورة الجري وإنتاج خطوط السرعة وأصوات الخطوات
+        const spd = Math.hypot(blob.vx, blob.vy);
+        if (spd > 45 && blob.altitude < 12 && blob.melt < 0.25 && !blob.carried) {
+          blob.runCycle += dt * (spd * 0.052);
+          SoundEngine.playStep();
+          if (Math.random() < dt * 7) {
+            spawnMotionLines(blob.x, blob.y - blob.baseRadius * blob.scale * 0.75, 'run');
+          }
+        }
+
+        // حركة تتبع العينين للمؤشر بلطافة
+        const faceCenterY = blob.y - blob.altitude - blob.baseRadius * blob.scale * 0.92;
+        const lookDx = state.pointer.x - blob.x;
+        const lookDy = state.pointer.y - faceCenterY;
+        const lookDist = Math.hypot(lookDx, lookDy) || 1;
+        const targetLookX = clamp((lookDx / lookDist) * clamp(lookDist / 160, 0, 1), -1, 1);
+        const targetLookY = clamp((lookDy / lookDist) * clamp(lookDist / 160, 0, 1), -0.8, 0.8);
+        blob.eyeLookX = lerp(blob.eyeLookX, targetLookX, dt * 8);
+        blob.eyeLookY = lerp(blob.eyeLookY, targetLookY, dt * 8);
+
+        // رمش العينين التلقائي
+        blob.blinkTimer -= dt;
+        if (blob.blinkTimer <= 0) {
+          blob.blinkProgress = 1;
+          blob.blinkTimer = 2.4 + Math.random() * 3.5;
+        }
+        if (blob.blinkProgress > 0) {
+          blob.blinkProgress = Math.max(0, blob.blinkProgress - dt * 6.5);
+        }
+
+        // توقيت الأشعة الصفراء والتلويح
+        if (blob.rayTimer > 0) {
+          blob.rayTimer -= dt;
+          blob.rayAlpha = lerp(blob.rayAlpha, 1, dt * 14);
+        } else {
+          blob.rayAlpha = lerp(blob.rayAlpha, 0, dt * 7);
+        }
+
+        if (blob.armWaveTimer > 0) blob.armWaveTimer -= dt;
+
+        // مؤثرات المشاعر المستمرة (دموع / Zzz / بخار غضب)
+        if (blob.emotion === 'sad' && blob.melt < 0.45) {
+          blob.tearTimer -= dt;
+          if (blob.tearTimer <= 0) {
+            blob.tearTimer = 0.65;
+            const side = Math.random() > 0.5 ? 1 : -1;
+            particles.push({
+              kind: 'tear',
+              x: blob.x + side * blob.baseRadius * blob.scale * 0.34,
+              y: faceCenterY - blob.baseRadius * blob.scale * 0.02,
+              vx: side * 12,
+              vy: 45,
+              size: 6 * blob.scale,
+              life: 1,
+              decay: 1.0,
+              rot: 0
+            });
+          }
+        } else if (blob.emotion === 'sleepy' && blob.melt < 0.5) {
+          blob.zzzTimer -= dt;
+          if (blob.zzzTimer <= 0) {
+            blob.zzzTimer = 1.05;
+            particles.push({
+              kind: 'zzz',
+              x: blob.x + blob.baseRadius * blob.scale * 0.55,
+              y: faceCenterY - blob.baseRadius * blob.scale * 0.65,
+              vx: 16,
+              vy: -36,
+              size: 16 + Math.random() * 8,
+              life: 1,
+              decay: 0.42,
+              rot: -0.1
+            });
+          }
+        } else if (blob.emotion === 'grumpy' && blob.melt < 0.5) {
+          blob.steamTimer -= dt;
+          if (blob.steamTimer <= 0) {
+            blob.steamTimer = 0.32;
+            const side = Math.random() > 0.5 ? 1 : -1;
+            particles.push({
+              kind: 'steam',
+              x: blob.x + side * blob.baseRadius * blob.scale * 0.72,
+              y: faceCenterY - blob.baseRadius * blob.scale * 0.55,
+              vx: side * 42,
+              vy: -48,
+              size: 9 + Math.random() * 5,
+              life: 0.9,
+              decay: 1.3,
+              rot: 0,
+              color: 'rgba(255,255,255,0.85)'
+            });
+          }
+        }
+
+        // تحديث المشاعر التلقائية عند الخمول أو انتهاء مؤقت الشعور المؤقت
+        if (blob.emotionLockTimer > 0) {
+          blob.emotionLockTimer -= dt;
+          if (blob.emotionLockTimer <= 0 && !blob.carried && blob.melt < 0.3) {
+            blob.manualEmotion = false;
+            blob.emotion = 'happy';
+            updateHUD();
+          }
+        }
+
+        const idleSeconds = state.time - state.lastInteractionTime;
+        if (state.hasInteractedOnce && !state.pointer.down && !blob.carried && blob.melt < 0.25) {
+          if (idleSeconds > 26 && blob.emotion !== 'sleepy') {
+            setEmotion('sleepy', { duration: 99, silent: true });
+          } else if (idleSeconds > 16 && idleSeconds < 26 && blob.emotion === 'happy') {
+            setEmotion('sad', { duration: 10, silent: true });
+          }
+        }
+
+        // تجول تلقائي لطيف بين الحين والآخر عندما يكون سعيداً
+        if (!state.pointer.down && !blob.carried && blob.melt < 0.2 && blob.emotion === 'happy' && blob.targetX === null) {
+          blob.autoRoamTimer -= dt;
+          if (blob.autoRoamTimer <= 0) {
+            blob.autoRoamTimer = 4.5 + Math.random() * 4.5;
+            if (Math.random() < 0.72) {
+              blob.targetX = floorBounds.left + 40 + Math.random() * (floorBounds.right - floorBounds.left - 80);
+              blob.targetY = floorBounds.top + 15 + Math.random() * (floorBounds.bottom - floorBounds.top - 25);
+            } else {
+              blob.armWaveTimer = 1.4;
+              triggerRays(1.0);
+            }
+          }
+        }
+
+        // تحديث قطرات السلايم حول البركة
+        for (let i = droplets.length - 1; i >= 0; i--) {
+          const d = droplets[i];
+          if (d.returning) {
+            d.x = lerp(d.x, blob.x, dt * 9.5);
+            d.y = lerp(d.y, blob.y - 6, dt * 9.5);
+            d.r = lerp(d.r, 0.5, dt * 6);
+            if (Math.hypot(d.x - blob.x, d.y - blob.y) < 28 || d.r < 1.2) {
+              droplets.splice(i, 1);
+            }
+          } else {
+            d.x = lerp(d.x, d.tx, dt * 7);
+            d.y = lerp(d.y, d.ty, dt * 7);
+          }
+        }
+
+        // تحديث الفقاعات والنجوم والتحقق من التقاطها عبر بلوبي!
+        const charCenterY = blob.y - blob.altitude - blob.baseRadius * blob.scale * 0.85;
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.life -= dt;
+          b.scale = lerp(b.scale, b.life > 0.6 ? 1 : 0, dt * 8);
+          b.y = b.baseY + Math.sin(state.time * 2.4 + b.phase) * 14;
+
+          const distToChar = Math.hypot(b.x - blob.x, b.y - charCenterY);
+          const catchRad = blob.baseRadius * blob.scale * (blob.melt > 0.4 ? 1.35 : 0.95) + b.r;
+          if (distToChar < catchRad) {
+            spawnSparkleBurst(b.x, b.y, 9, b.kind === 'star' ? '#ffe052' : '#7ae8ff');
+            addScore(b.kind === 'star' ? 3 : 1);
+            changeHappiness(b.kind === 'star' ? 5 : 2);
+            SoundEngine.playPop();
+            triggerRays(0.8);
+            if (blob.emotion !== 'loved' && blob.melt < 0.4) {
+              blob.emotion = 'excited';
+              blob.emotionLockTimer = 1.4;
+              updateHUD();
+            }
+            bubbles.splice(i, 1);
+            continue;
+          }
+          if (b.life <= 0) {
+            bubbles.splice(i, 1);
+          }
+        }
+
+        // تحديث الجسيمات
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= p.decay * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.kind === 'tear') p.vy += 260 * dt;
+          if (p.kind === 'star') p.vy += 120 * dt;
+          if (p.kind === 'heart') p.x += Math.sin(state.time * 6 + i) * 15 * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // تحديث خطوط الحركة
+        for (let i = motionLines.length - 1; i >= 0; i--) {
+          motionLines[i].life -= dt * 3.8;
+          if (motionLines[i].life <= 0) motionLines.splice(i, 1);
+        }
+
+        // تحديث غبار الشمس الدافئ
+        for (const d of dustMotes) {
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.x > width + 10) d.x = -10;
+          if (d.y < -10) d.y = height * 0.78;
+          if (d.y > height * 0.82) d.y = -10;
+        }
+      }
+
+      // ---------- حلقة الرسم الرئيسية ----------
+      function render() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(bgCanvas, 0, 0, width, height);
+        drawDustMotes();
+        drawSlimeShadow();
+        drawDroplets();
+        drawMotionLines();
+        drawCharacter();
+        drawBubbles();
+        drawParticles();
+      }
+
+      // ---------- التفاعل باللمس والفأرة ----------
+      function getCanvasPoint(evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: evt.clientX - rect.left,
+          y: evt.clientY - rect.top
+        };
+      }
+
+      function hitTestCharacter(px, py) {
+        const r = blob.baseRadius * blob.scale;
+        const cy = blob.y - blob.altitude - r * 0.82 + blob.melt * r * 0.35;
+        const rx = r * (blob.melt > 0.3 ? 1.75 : 1.25);
+        const ry = r * (blob.melt > 0.3 ? 1.15 : 1.25);
+        const dx = (px - blob.x) / rx;
+        const dy = (py - cy) / ry;
+        return dx * dx + dy * dy <= 1.0;
+      }
+
+      function hitTestBubble(px, py) {
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          if (Math.hypot(px - b.x, py - b.y) <= b.r + 14) {
+            spawnSparkleBurst(b.x, b.y, 9, b.kind === 'star' ? '#ffe052' : '#85ebff');
+            addScore(b.kind === 'star' ? 3 : 1);
+            changeHappiness(2);
+            SoundEngine.playPop();
+            bubbles.splice(i, 1);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        SoundEngine.init();
+        state.hasInteractedOnce = true;
+        state.lastInteractionTime = state.time;
+
+        // إخفاء شريط التلميح بعد أول عدة ثوانٍ من اللعب المريح
+        if (floatingTip && state.score >= 2) {
+          floatingTip.style.opacity = '0.28';
+        }
+
+        const pt = getCanvasPoint(e);
+        state.pointer.down = true;
+        state.pointer.activeId = e.pointerId;
+        state.pointer.x = pt.x;
+        state.pointer.y = pt.y;
+        state.pointer.prevX = pt.x;
+        state.pointer.prevY = pt.y;
+        state.pointer.downX = pt.x;
+        state.pointer.downY = pt.y;
+        state.pointer.downTime = performance.now();
+        state.pointer.vx = 0;
+        state.pointer.vy = 0;
+
+        // فحص النقر على فقاعة أو نجمة أولاً
+        if (hitTestBubble(pt.x, pt.y)) {
+          state.pointer.onBlob = false;
+          return;
+        }
+
+        const hit = hitTestCharacter(pt.x, pt.y);
+        state.pointer.onBlob = hit;
+
+        if (hit) {
+          canvas.setPointerCapture(e.pointerId);
+          canvas.classList.add('cursor-grabbing');
+          state.pointer.draggingBlob = true;
+
+          if (state.mode === 'slime') {
+            // الضغط المباشر يحوله فوراً إلى بركة سلايم!
+            enterSlimeMode();
+          } else {
+            // وضع حمل وتحريك: يرتفع في الهواء بمرح
+            state.meltLocked = false;
+            if (blob.melt > 0.25) {
+              blob.targetMelt = 0;
+              blob.faceAlpha = 1;
+              blob.limbsScale = 1;
+            }
+            blob.carried = true;
+            blob.carryShakeAccum = 0;
+            blob.vz = 0;
+            blob.targetX = null;
+            blob.targetY = null;
+            blob.emotion = 'surprised';
+            blob.emotionLockTimer = 2.0;
+            triggerRays(0.9);
+            SoundEngine.playSurprise();
+            updateHUD();
+          }
+        } else {
+          // النقر في مكان فارغ على الأرضية -> يجعل بلوبي يجري إليه بمرح!
+          if (!state.meltLocked && blob.melt < 0.35) {
+            const tx = clamp(pt.x, floorBounds.left, floorBounds.right);
+            const ty = clamp(pt.y, floorBounds.top, floorBounds.bottom);
+            blob.targetX = tx;
+            blob.targetY = ty;
+            spawnDust(tx, ty, 4);
+            if (blob.emotion === 'sleepy' || blob.emotion === 'sad') {
+              setEmotion('happy', { duration: 3, silent: true });
+            }
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getCanvasPoint(e);
+        const dx = pt.x - state.pointer.x;
+        const dy = pt.y - state.pointer.y;
+        state.pointer.prevX = state.pointer.x;
+        state.pointer.prevY = state.pointer.y;
+        state.pointer.x = pt.x;
+        state.pointer.y = pt.y;
+        state.pointer.vx = lerp(state.pointer.vx, dx * 48, 0.5);
+        state.pointer.vy = lerp(state.pointer.vy, dy * 48, 0.5);
+
+        if (!state.pointer.down || !state.pointer.draggingBlob) {
+          canvas.classList.toggle('cursor-squish', hitTestCharacter(pt.x, pt.y) && !state.pointer.down);
+          return;
+        }
+
+        state.lastInteractionTime = state.time;
+
+        if (state.mode === 'slime') {
+          // سحب بركة السلايم على الأرض مع تمدد وتراكم قطرات!
+          blob.x = clamp(blob.x + dx, floorBounds.left, floorBounds.right);
+          blob.y = clamp(blob.y + dy * 0.85, floorBounds.top, floorBounds.bottom);
+          blob.smearX = clamp(-dx * 2.2, -36, 36);
+          blob.smearY = clamp(-dy * 1.6, -16, 16);
+          if (Math.abs(dx) > 1) blob.facing = dx > 0 ? 1 : -1;
+
+          blob.dropletSpawnTimer += Math.hypot(dx, dy);
+          if (blob.dropletSpawnTimer > 55 && droplets.length < 18) {
+            blob.dropletSpawnTimer = 0;
+            droplets.push({
+              x: blob.x - dx * 0.5 + (Math.random() - 0.5) * 35,
+              y: blob.y + (Math.random() - 0.5) * 14,
+              tx: blob.x - dx * 0.8 + (Math.random() - 0.5) * 55,
+              ty: blob.y + 5 + (Math.random() - 0.5) * 18,
+              r: (4 + Math.random() * 6) * blob.scale,
+              returning: false,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        } else if (blob.carried) {
+          // تحريك بلوبي في الهواء + كشف الهزّ السريع لإصابته بالدوخة!
+          const r = blob.baseRadius * blob.scale;
+          blob.x = clamp(pt.x, floorBounds.left, floorBounds.right);
+          const desiredFloorY = clamp(pt.y + r * 0.9, floorBounds.top, floorBounds.bottom);
+          blob.altitude = Math.max(25, Math.min(height * 0.5, blob.y - (pt.y + r * 0.55)));
+          if (pt.y + r * 0.9 > floorBounds.top) {
+            blob.y = lerp(blob.y, desiredFloorY, 0.25);
+          }
+
+          blob.carryShakeAccum += Math.hypot(dx, dy);
+          if (blob.carryShakeAccum > 580 && blob.emotion !== 'dizzy') {
+            blob.carryShakeAccum = 0;
+            setEmotion('dizzy', { duration: 4.0 });
+          }
+        }
+      });
+
+      function handlePointerEnd(e) {
+        if (!state.pointer.down) return;
+        const heldMs = performance.now() - state.pointer.downTime;
+        const movedDist = Math.hypot(state.pointer.x - state.pointer.downX, state.pointer.y - state.pointer.downY);
+
+        if (state.pointer.draggingBlob) {
+          if (state.mode === 'slime') {
+            // إذا كان مثبتاً عبر الزر يظل سلايم، وإلا يرجع لشكله فوراً بتسلسل سحري!
+            if (!state.meltLocked) {
+              releaseFromSlime(false);
+            }
+            // عند النقر السريع الخاطف (دغدغة) يتفاعل بفرح أو مشاغبة
+            if (heldMs < 200 && movedDist < 12 && !state.meltLocked) {
+              state.rapidTapCount += 1;
+              state.rapidTapTimer = 1.6;
+              blob.blush = 0.7;
+              if (state.rapidTapCount >= 5) {
+                state.rapidTapCount = 0;
+                setEmotion('grumpy', { duration: 3.0 });
+                showToast('هيهي! يكفي نقراً! 😤');
+              } else if (state.rapidTapCount === 3) {
+                setEmotion('loved', { duration: 3.2 });
+              }
+            }
+          } else if (blob.carried) {
+            blob.carried = false;
+            blob.vx = clamp(state.pointer.vx * 0.65, -420, 420);
+            blob.vy = clamp(state.pointer.vy * 0.2, -160, 160);
+            blob.vz = Math.max(90, Math.min(340, -state.pointer.vy * 0.35));
+            SoundEngine.playJump();
+            if (blob.emotion === 'surprised') {
+              blob.emotion = 'excited';
+              blob.emotionLockTimer = 1.8;
+              updateHUD();
+            }
+          }
+        }
+
+        state.pointer.down = false;
+        state.pointer.onBlob = false;
+        state.pointer.draggingBlob = false;
+        canvas.classList.remove('cursor-grabbing');
+        try {
+          if (e.pointerId !== undefined) canvas.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+      }
+
+      canvas.addEventListener('pointerup', handlePointerEnd);
+      canvas.addEventListener('pointercancel', handlePointerEnd);
+
+      // ---------- اختصارات لوحة المفاتيح ----------
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key)) {
+          e.preventDefault();
+          SoundEngine.init();
+          state.hasInteractedOnce = true;
+          state.lastInteractionTime = state.time;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = true;
+        if (e.key === ' ') triggerJump(560);
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = false;
+      });
+
+      // ---------- ربط أزرار واجهة التحكم ----------
+      function setInteractionMode(mode) {
+        state.mode = mode;
+        modeSlimeBtn.classList.toggle('active', mode === 'slime');
+        modeSlimeBtn.classList.toggle('btn-cream', mode !== 'slime');
+        modeCarryBtn.classList.toggle('active', mode === 'carry');
+        modeCarryBtn.classList.toggle('btn-cream', mode !== 'carry');
+        showToast(mode === 'slime' ? 'وضع السلايم: اضغط مطولاً ليذوب! 🫠' : 'وضع الحمل: ارفعه وحرّكه في الهواء! ✋');
+      }
+
+      modeSlimeBtn.addEventListener('click', () => {
+        SoundEngine.init();
+        setInteractionMode('slime');
+      });
+
+      modeCarryBtn.addEventListener('click', () => {
+        SoundEngine.init();
+        state.meltLocked = false;
+        if (blob.melt > 0.25) releaseFromSlime(false);
+        setInteractionMode('carry');
+      });
+
+      btnJump.addEventListener('click', () => {
+        SoundEngine.init();
+        state.hasInteractedOnce = true;
+        state.lastInteractionTime = state.time;
+        triggerJump(580);
+      });
+
+      btnBubbles.addEventListener('click', () => {
+        SoundEngine.init();
+        state.hasInteractedOnce = true;
+        state.lastInteractionTime = state.time;
+        spawnBubblesWave(6);
+      });
+
+      btnPet.addEventListener('click', () => {
+        SoundEngine.init();
+        state.hasInteractedOnce = true;
+        state.lastInteractionTime = state.time;
+        if (state.meltLocked || blob.melt > 0.4) {
+          state.meltLocked = false;
+          releaseFromSlime(false);
+        }
+        setEmotion('loved', { duration: 4.0 });
+        blob.armWaveTimer = 1.4;
+      });
+
+      btnMeltToggle.addEventListener('click', () => {
+        SoundEngine.init();
+        state.hasInteractedOnce = true;
+        state.lastInteractionTime = state.time;
+        state.meltLocked = !state.meltLocked;
+        if (state.meltLocked) {
+          enterSlimeMode();
+        } else {
+          releaseFromSlime(true);
+        }
+        updateHUD();
+      });
+
+      emotionButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SoundEngine.init();
+          state.hasInteractedOnce = true;
+          state.lastInteractionTime = state.time;
+          if (state.meltLocked) {
+            state.meltLocked = false;
+            releaseFromSlime(false);
+          }
+          setEmotion(btn.dataset.emotion, { manual: true, duration: 9 });
+        });
+      });
+
+      soundToggle.addEventListener('click', () => {
+        SoundEngine.enabled = !SoundEngine.enabled;
+        soundIcon.textContent = SoundEngine.enabled ? '🔊' : '🔇';
+        if (SoundEngine.enabled) {
+          SoundEngine.init();
+          SoundEngine.playPop();
+        }
+      });
+
+      // ---------- دورة التحريك الرئيسية (60fps) ----------
+      let lastFrame = 0;
+      function loop(now) {
+        if (!lastFrame) lastFrame = now;
+        const dt = Math.min(0.04, Math.max(0.001, (now - lastFrame) / 1000));
+        lastFrame = now;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // ---------- تهيئة اللعبة عند تحميل الصفحة ----------
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = function () {
+        resizeCanvas();
+        blob.x = width * 0.5;
+        blob.y = floorBounds.top + (floorBounds.bottom - floorBounds.top) * 0.58;
+        blob.armWaveTimer = 1.8;
+        triggerRays(1.6);
+        // ظهور فقاعات ترحيبية خفيفة بعد ثانية لتشجيع اللعب
+        setTimeout(() => spawnBubblesWave(3), 900);
+        updateHUD();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

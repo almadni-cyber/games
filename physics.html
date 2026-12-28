@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ملعب الفيزياء 3D</title>
+    <!-- استدعاء Tailwind CSS للتنسيق السريع والاحترافي -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خط القاهرة لدعم اللغة العربية بشكل أنيق -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- مكتبة Three.js للرسوميات ثلاثية الأبعاد -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- مكتبة Cannon.js للمحاكاة الفيزيائية -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #0f172a;
+            touch-action: none;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        /* تخصيص أشرطة التمرير */
+        input[type="range"] {
+            accent-color: #38bdf8;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+    </style>
+</head>
+<body class="text-slate-100 relative">
+
+    <!-- مجموعة الأزرار العلوية السريعة (خارج لوحة التحكم) -->
+    <div class="fixed top-3 right-3 z-30 flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <!-- أزرار الإضافة السريعة -->
+        <button id="quick-sphere" class="bg-slate-800/90 hover:bg-sky-600 border border-slate-700 text-sky-400 w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg flex items-center justify-center transition active:scale-95 text-base font-bold" title="إضافة كرة">
+            ●
+        </button>
+        <button id="quick-box" class="bg-slate-800/90 hover:bg-emerald-600 border border-slate-700 text-emerald-400 w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg flex items-center justify-center transition active:scale-95 text-base font-bold" title="إضافة مكعب">
+            ■
+        </button>
+        <button id="quick-cylinder" class="bg-slate-800/90 hover:bg-amber-600 border border-slate-700 text-amber-400 w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg flex items-center justify-center transition active:scale-95 text-base font-bold" title="إضافة أسطوانة">
+            ▲
+        </button>
+        <button id="quick-burst" class="bg-slate-800/90 hover:bg-indigo-600 border border-slate-700 text-indigo-300 px-2.5 h-9 sm:h-10 rounded-xl shadow-lg flex items-center justify-center transition active:scale-95 text-xs font-bold" title="إمطار 10 أجسام">
+            +10
+        </button>
+        
+        <!-- أزرار موجة دفع وتفريغ الملعب بجوارهم -->
+        <button id="quick-explosion" class="bg-amber-600/30 hover:bg-amber-600/60 border border-amber-500/50 text-amber-300 w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg flex items-center justify-center transition active:scale-95 text-base" title="موجة دفع">
+            💥
+        </button>
+        <button id="quick-clear" class="bg-rose-600/30 hover:bg-rose-600/60 border border-rose-500/50 text-rose-300 w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg flex items-center justify-center transition active:scale-95 text-base" title="تفريغ الملعب">
+            🗑️
+        </button>
+
+        <!-- زر إخفاء وإظهار لوحة التحكم -->
+        <button id="toggle-panel" class="bg-slate-800/90 hover:bg-sky-600 border border-slate-700 text-white w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg flex items-center justify-center transition active:scale-95 text-lg ml-1" title="لوحة التحكم">
+            ◀
+        </button>
+    </div>
+
+    <!-- لوحة الأدوات الجانبية المتجاوبة -->
+    <div id="toolbar" class="glass-panel fixed top-16 right-3 z-25 w-72 sm:w-80 rounded-2xl p-4 shadow-2xl transition-all duration-300">
+        <div class="flex items-center justify-between mb-3 border-b border-slate-700/70 pb-2">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-sky-400 animate-pulse"></span>
+                <h1 class="font-bold text-base text-white">ملعب الفيزياء 3D</h1>
+            </div>
+            <span class="text-xs bg-slate-800 text-sky-300 px-2.5 py-1 rounded-full border border-slate-700">
+                الأجسام: <strong id="obj-count">0</strong>
+            </span>
+        </div>
+
+        <!-- أزرار إضافة الأشكال -->
+        <div class="mb-3">
+            <label class="block text-xs text-slate-400 mb-1.5 font-semibold">إضافة أشكال هندسية:</label>
+            <div class="grid grid-cols-3 gap-2">
+                <button id="btn-sphere" class="bg-slate-800 hover:bg-sky-600/30 border border-slate-700 hover:border-sky-400 text-white py-2 px-2 rounded-xl text-xs font-semibold transition active:scale-95 flex flex-col items-center gap-1 shadow">
+                    <span class="text-base text-sky-400">●</span>
+                    <span>كرة</span>
+                </button>
+                <button id="btn-box" class="bg-slate-800 hover:bg-emerald-600/30 border border-slate-700 hover:border-emerald-400 text-white py-2 px-2 rounded-xl text-xs font-semibold transition active:scale-95 flex flex-col items-center gap-1 shadow">
+                    <span class="text-base text-emerald-400">■</span>
+                    <span>مكعب</span>
+                </button>
+                <button id="btn-cylinder" class="bg-slate-800 hover:bg-amber-600/30 border border-slate-700 hover:border-amber-400 text-white py-2 px-2 rounded-xl text-xs font-semibold transition active:scale-95 flex flex-col items-center gap-1 shadow">
+                    <span class="text-base text-amber-400">▲</span>
+                    <span>أسطوانة</span>
+                </button>
+            </div>
+            <button id="btn-burst" class="w-full mt-2 bg-gradient-to-l from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white py-2 px-3 rounded-xl text-xs font-bold transition active:scale-95 shadow-lg shadow-sky-900/30">
+                + إمطار دفعة عشوائية (10 أجسام)
+            </button>
+        </div>
+
+        <!-- إعدادات الفيزياء -->
+        <div class="space-y-3 mb-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">الجاذبية الأرضية (Y)</span>
+                    <span id="grav-label" class="text-sky-400 font-mono" dir="ltr">-9.8 m/s²</span>
+                </div>
+                <input type="range" id="slider-gravity" min="-25" max="5" step="0.5" value="-9.8" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">قوة الارتداد (المرونة)</span>
+                    <span id="bounce-label" class="text-sky-400 font-mono" dir="ltr">0.65</span>
+                </div>
+                <input type="range" id="slider-bounce" min="0" max="1.05" step="0.05" value="0.65" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+            </div>
+        </div>
+
+        <!-- أزرار التحكم بالمشهد -->
+        <div class="flex gap-2">
+            <button id="btn-explosion" class="flex-1 bg-amber-600/20 hover:bg-amber-600/40 border border-amber-500/40 text-amber-300 py-2 rounded-xl text-xs font-bold transition active:scale-95">
+                💥 موجة دفع
+            </button>
+            <button id="btn-clear" class="flex-1 bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 py-2 rounded-xl text-xs font-bold transition active:scale-95">
+                🗑️ تفريغ الملعب
+            </button>
+        </div>
+
+        <!-- تلميحات الاستخدام -->
+        <div class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed space-y-0.5">
+            <div>👆 <b>سحب الأجسام:</b> اضغط واسحب أي مجسم لتحريكه ورميه.</div>
+            <div>🎥 <b>الكاميرا:</b> اسحب في الفراغ للتدوير، واستخدم العجلة للتقريب.</div>
+        </div>
+    </div>
+
+    <!-- حاوية الرسم ثلاثي الأبعاد -->
+    <div id="canvas-container"></div>
+
+    <script>
+        window.onload = function () {
+            // ==========================================
+            // 1. إعداد مشهد Three.js والكاميرا والإضاءة
+            // ==========================================
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            scene.fog = new THREE.FogExp2(0x0f172a, 0.014);
+
+            const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+            
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // إضاءة محيطية واتجاهية مع ظلال ناعمة
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(15, 28, 18);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 0.5;
+            dirLight.shadow.camera.far = 65;
+            const d = 22;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            // ==========================================
+            // 2. إعداد محرك الفيزياء Cannon.js
+            // ==========================================
+            const world = new CANNON.World();
+            world.gravity.set(0, -9.8, 0);
+            world.broadphase = new CANNON.SAPBroadphase(world);
+            world.allowSleep = true;
+            world.solver.iterations = 10;
+
+            const defaultMat = new CANNON.Material('defaultMaterial');
+            const contactMat = new CANNON.ContactMaterial(defaultMat, defaultMat, {
+                friction: 0.35,
+                restitution: 0.65
+            });
+            world.addContactMaterial(contactMat);
+
+            // أرضية الملعب
+            const floorGeo = new THREE.PlaneGeometry(60, 60);
+            const floorMeshMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.8,
+                metalness: 0.1
+            });
+            const floorMesh = new THREE.Mesh(floorGeo, floorMeshMat);
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.receiveShadow = true;
+            scene.add(floorMesh);
+
+            const gridHelper = new THREE.GridHelper(60, 60, 0x38bdf8, 0x334155);
+            gridHelper.position.y = 0.01;
+            gridHelper.material.opacity = 0.35;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+
+            const floorBody = new CANNON.Body({
+                mass: 0,
+                material: defaultMat,
+                shape: new CANNON.Plane()
+            });
+            floorBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+            world.addBody(floorBody);
+
+            // ==========================================
+            // 3. إدارة الأشكال والمجسمات
+            // ==========================================
+            const objects = [];
+            const colors = [0x38bdf8, 0x34d399, 0xfbbf24, 0xf87171, 0xa78bfa, 0xf472b6, 0x2dd4bf];
+
+            const sphereGeo = new THREE.SphereGeometry(1, 32, 32);
+            const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+            function updateCounter() {
+                document.getElementById('obj-count').innerText = objects.length;
+            }
+
+            function spawnShape(type, customPos) {
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const mat = new THREE.MeshStandardMaterial({
+                    color: color,
+                    roughness: 0.25,
+                    metalness: 0.15
+                });
+
+                const posX = customPos ? customPos.x : (Math.random() - 0.5) * 5;
+                const posY = customPos ? customPos.y : 10 + Math.random() * 4;
+                const posZ = customPos ? customPos.z : (Math.random() - 0.5) * 5;
+
+                let mesh, shape, mass = 1.5;
+
+                if (type === 'sphere') {
+                    const r = 0.6 + Math.random() * 0.5;
+                    mesh = new THREE.Mesh(sphereGeo, mat);
+                    mesh.scale.set(r, r, r);
+                    shape = new CANNON.Sphere(r);
+                    mass = r * 2.5;
+                } else if (type === 'box') {
+                    const w = 0.9 + Math.random() * 1.0;
+                    const h = 0.9 + Math.random() * 1.0;
+                    const d = 0.9 + Math.random() * 1.0;
+                    mesh = new THREE.Mesh(boxGeo, mat);
+                    mesh.scale.set(w, h, d);
+                    shape = new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2));
+                    mass = w * h * d * 1.5;
+                } else if (type === 'cylinder') {
+                    const r = 0.5 + Math.random() * 0.4;
+                    const h = 1.0 + Math.random() * 1.2;
+                    const segs = 20;
+                    const cylGeo = new THREE.CylinderGeometry(r, r, h, segs);
+                    mesh = new THREE.Mesh(cylGeo, mat);
+
+                    shape = new CANNON.Cylinder(r, r, h, segs);
+                    const quat = new CANNON.Quaternion();
+                    quat.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), Math.PI / 2);
+                    for (let i = 0; i < shape.vertices.length; i++) {
+                        shape.vertices[i] = quat.vmult(shape.vertices[i]);
+                    }
+                    shape.computeNormals();
+                    shape.updateBoundingSphereRadius();
+                    mass = r * r * h * 2.5;
+                }
+
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mesh.position.set(posX, posY, posZ);
+                scene.add(mesh);
+
+                const body = new CANNON.Body({
+                    mass: mass,
+                    material: defaultMat,
+                    shape: shape,
+                    linearDamping: 0.04,
+                    angularDamping: 0.04
+                });
+                body.position.set(posX, posY, posZ);
+                body.quaternion.setFromEuler(
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI
+                );
+                world.addBody(body);
+
+                mesh.userData.physicsBody = body;
+                objects.push({ mesh, body });
+                updateCounter();
+            }
+
+            // ==========================================
+            // 4. التحكم بالكاميرا وسحب الأجسام (الماوس واللمس)
+            // ==========================================
+            let camTheta = 0.5;
+            let camPhi = 1.05;
+            let camRadius = 25;
+            const camTarget = new THREE.Vector3(0, 2, 0);
+
+            function updateCameraOrbit() {
+                camera.position.x = camTarget.x + camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+                camera.position.y = camTarget.y + camRadius * Math.cos(camPhi);
+                camera.position.z = camTarget.z + camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+                camera.lookAt(camTarget);
+            }
+            updateCameraOrbit();
+
+            const raycaster = new THREE.Raycaster();
+            const pointer = new THREE.Vector2();
+            const dragPlane = new THREE.Plane();
+
+            let isDraggingObject = false;
+            let isOrbitingCamera = false;
+            let prevPointer = { x: 0, y: 0 };
+            let mouseConstraint = null;
+            let constrainedBody = null;
+
+            const jointBody = new CANNON.Body({ mass: 0 });
+            jointBody.addShape(new CANNON.Sphere(0.1));
+            jointBody.collisionFilterGroup = 0;
+            jointBody.collisionFilterMask = 0;
+            world.addBody(jointBody);
+
+            const grabMarker = new THREE.Mesh(
+                new THREE.SphereGeometry(0.22, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            grabMarker.visible = false;
+            scene.add(grabMarker);
+
+            function getPointerCoords(e) {
+                if (e.touches && e.touches.length > 0) {
+                    return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+                return { x: e.clientX, y: e.clientY };
+            }
+
+            function onPointerDown(e) {
+                if (e.target.closest('#toolbar') || e.target.closest('.fixed.top-3')) return;
+
+                const coords = getPointerCoords(e);
+                prevPointer = { x: coords.x, y: coords.y };
+
+                pointer.x = (coords.x / window.innerWidth) * 2 - 1;
+                pointer.y = -(coords.y / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(pointer, camera);
+                const meshes = objects.map(o => o.mesh);
+                const intersects = raycaster.intersectObjects(meshes);
+
+                if (intersects.length > 0) {
+                    const hit = intersects[0];
+                    const body = hit.object.userData.physicsBody;
+                    isDraggingObject = true;
+
+                    const camDir = new THREE.Vector3();
+                    camera.getWorldDirection(camDir);
+                    dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hit.point);
+
+                    body.wakeUp();
+                    jointBody.position.set(hit.point.x, hit.point.y, hit.point.z);
+                    grabMarker.position.copy(hit.point);
+                    grabMarker.visible = true;
+
+                    const localPivot = body.pointToLocalFrame(new CANNON.Vec3(hit.point.x, hit.point.y, hit.point.z));
+                    mouseConstraint = new CANNON.PointToPointConstraint(body, localPivot, jointBody, new CANNON.Vec3(0, 0, 0));
+                    world.addConstraint(mouseConstraint);
+                    constrainedBody = body;
+                } else {
+                    isOrbitingCamera = true;
+                }
+            }
+
+            function onPointerMove(e) {
+                if (!isDraggingObject && !isOrbitingCamera) return;
+                const coords = getPointerCoords(e);
+
+                if (isDraggingObject && mouseConstraint) {
+                    pointer.x = (coords.x / window.innerWidth) * 2 - 1;
+                    pointer.y = -(coords.y / window.innerHeight) * 2 + 1;
+
+                    raycaster.setFromCamera(pointer, camera);
+                    const targetPoint = new THREE.Vector3();
+
+                    if (raycaster.ray.intersectPlane(dragPlane, targetPoint)) {
+                        targetPoint.y = Math.max(0.3, targetPoint.y);
+                        jointBody.position.set(targetPoint.x, targetPoint.y, targetPoint.z);
+                        grabMarker.position.copy(targetPoint);
+                        constrainedBody.wakeUp();
+                    }
+                } else if (isOrbitingCamera) {
+                    const dx = coords.x - prevPointer.x;
+                    const dy = coords.y - prevPointer.y;
+                    prevPointer = { x: coords.x, y: coords.y };
+
+                    camTheta -= dx * 0.007;
+                    camPhi = Math.max(0.15, Math.min(Math.PI / 2 - 0.04, camPhi - dy * 0.007));
+                    updateCameraOrbit();
+                }
+            }
+
+            function onPointerUp() {
+                isOrbitingCamera = false;
+                if (isDraggingObject) {
+                    isDraggingObject = false;
+                    grabMarker.visible = false;
+                    if (mouseConstraint) {
+                        world.removeConstraint(mouseConstraint);
+                        mouseConstraint = null;
+                        constrainedBody = null;
+                    }
+                }
+            }
+
+            window.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            window.addEventListener('touchstart', onPointerDown, { passive: false });
+            window.addEventListener('touchmove', onPointerMove, { passive: false });
+            window.addEventListener('touchend', onPointerUp);
+
+            window.addEventListener('wheel', (e) => {
+                if (e.target.closest('#toolbar') || e.target.closest('.fixed.top-3')) return;
+                camRadius = Math.max(8, Math.min(55, camRadius + e.deltaY * 0.02));
+                updateCameraOrbit();
+            });
+
+            // ==========================================
+            // 5. ربط أزرار واجهة المستخدم
+            // ==========================================
+            function spawnBurst() {
+                const types = ['sphere', 'box', 'cylinder'];
+                for (let i = 0; i < 10; i++) {
+                    const t = types[Math.floor(Math.random() * types.length)];
+                    spawnShape(t, {
+                        x: (Math.random() - 0.5) * 6,
+                        y: 10 + i * 1.5,
+                        z: (Math.random() - 0.5) * 6
+                    });
+                }
+            }
+
+            function triggerExplosion() {
+                objects.forEach(o => {
+                    o.body.wakeUp();
+                    const impulse = new CANNON.Vec3(
+                        (Math.random() - 0.5) * 28,
+                        12 + Math.random() * 15,
+                        (Math.random() - 0.5) * 28
+                    );
+                    o.body.applyImpulse(impulse, o.body.position);
+                });
+            }
+
+            function clearSandbox() {
+                if (mouseConstraint) {
+                    world.removeConstraint(mouseConstraint);
+                    mouseConstraint = null;
+                }
+                objects.forEach(obj => {
+                    scene.remove(obj.mesh);
+                    obj.mesh.material.dispose();
+                    world.removeBody(obj.body);
+                });
+                objects.length = 0;
+                updateCounter();
+            }
+
+            // الأزرار السريعة الخارجية
+            document.getElementById('quick-sphere').addEventListener('click', () => spawnShape('sphere'));
+            document.getElementById('quick-box').addEventListener('click', () => spawnShape('box'));
+            document.getElementById('quick-cylinder').addEventListener('click', () => spawnShape('cylinder'));
+            document.getElementById('quick-burst').addEventListener('click', spawnBurst);
+            document.getElementById('quick-explosion').addEventListener('click', triggerExplosion);
+            document.getElementById('quick-clear').addEventListener('click', clearSandbox);
+
+            // زر إخفاء وإظهار لوحة التحكم
+            const toggleBtn = document.getElementById('toggle-panel');
+            const toolbar = document.getElementById('toolbar');
+            let isPanelHidden = false;
+
+            toggleBtn.addEventListener('click', () => {
+                isPanelHidden = !isPanelHidden;
+                if (isPanelHidden) {
+                    toolbar.style.transform = 'translateX(125%)';
+                    toolbar.style.opacity = '0';
+                    toolbar.style.pointerEvents = 'none';
+                    toggleBtn.innerText = '▶';
+                } else {
+                    toolbar.style.transform = 'translateX(0)';
+                    toolbar.style.opacity = '1';
+                    toolbar.style.pointerEvents = 'auto';
+                    toggleBtn.innerText = '◀';
+                }
+            });
+
+            // الأزرار داخل اللوحة الجانبية
+            document.getElementById('btn-sphere').addEventListener('click', () => spawnShape('sphere'));
+            document.getElementById('btn-box').addEventListener('click', () => spawnShape('box'));
+            document.getElementById('btn-cylinder').addEventListener('click', () => spawnShape('cylinder'));
+            document.getElementById('btn-burst').addEventListener('click', spawnBurst);
+
+            document.getElementById('slider-gravity').addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                world.gravity.set(0, val, 0);
+                document.getElementById('grav-label').innerText = `${val} m/s²`;
+                objects.forEach(o => o.body.wakeUp());
+            });
+
+            document.getElementById('slider-bounce').addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                contactMat.restitution = val;
+                document.getElementById('bounce-label').innerText = val;
+                objects.forEach(o => o.body.wakeUp());
+            });
+
+            document.getElementById('btn-explosion').addEventListener('click', triggerExplosion);
+            document.getElementById('btn-clear').addEventListener('click', clearSandbox);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // ==========================================
+            // 6. إضافة مجسمات ابتدائية وتشغيل المحاكاة
+            // ==========================================
+            for (let i = 0; i < 4; i++) {
+                spawnShape('box', { x: 0, y: 1 + i * 2.2, z: 0 });
+            }
+            spawnShape('sphere', { x: 0.3, y: 12, z: 0.2 });
+            spawnShape('cylinder', { x: -2.2, y: 6, z: 1.2 });
+            spawnShape('sphere', { x: 2.0, y: 8, z: -1.0 });
+
+            let lastTime = performance.now();
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                const now = performance.now();
+                const dt = Math.min((now - lastTime) / 1000, 0.1);
+                lastTime = now;
+
+                world.step(1 / 60, dt, 3);
+
+                for (let i = objects.length - 1; i >= 0; i--) {
+                    const obj = objects[i];
+                    obj.mesh.position.copy(obj.body.position);
+                    obj.mesh.quaternion.copy(obj.body.quaternion);
+
+                    if (obj.body.position.y < -25) {
+                        scene.remove(obj.mesh);
+                        obj.mesh.material.dispose();
+                        world.removeBody(obj.body);
+                        objects.splice(i, 1);
+                        updateCounter();
+                    }
+                }
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+        };
+    </script>
+</body>
+</html>
