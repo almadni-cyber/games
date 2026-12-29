@@ -31,6 +31,8 @@ h1{margin:0;font:400 clamp(46px,11vw,76px)/1 Lalezar,Cairo,Tahoma,sans-serif}
 .g img,.g svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .g b{position:absolute;inset:auto 0 0;padding:34px 14px 10px;font:400 clamp(20px,5vw,27px)/1.1 Lalezar,Cairo,Tahoma,sans-serif;background:linear-gradient(#0000,#000c 62%);overflow-wrap:anywhere}
 .g i{position:absolute;top:10px;inset-inline-start:10px;padding:1px 12px;border-radius:14px;background:var(--red);font-style:normal;font-weight:700;font-size:13px}
+.g.go::after{content:'جارٍ الفتح…';position:absolute;inset:0;display:grid;place-items:center;background:#000a;font:400 25px Lalezar,Tahoma,sans-serif}
+#ql{display:flex;align-items:center;gap:8px;font-weight:700}#ql select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:5px 10px;min-height:44px}#ql select:focus-visible{outline:4px solid var(--red)}
 h1{user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .c{position:relative}
 .s{position:absolute;top:8px;inset-inline-end:8px;width:46px;height:46px;border:0;border-radius:50%;background:#221a10d9;color:#fff2d8;display:grid;place-items:center;cursor:pointer}
@@ -46,7 +48,7 @@ footer a{color:inherit;font-weight:700;padding-block:10px}
 <body>
 <header><h1>ألعابي</h1><p id="count"></p><input id="q" type="search" placeholder="ابحث عن لعبة" aria-label="ابحث عن لعبة" hidden></header>
 <main><div id="grid"></div><p id="msg" role="status">نبحث عن الألعاب…</p></main>
-<footer><a id="add" hidden>إضافة لعبة</a><a id="again" href="#">تحديث القائمة</a></footer>
+<footer><a id="add" hidden>إضافة لعبة</a><a id="again" href="#">تحديث القائمة</a><label id="ql">جودة الرسوم <select id="ql-s"><option value="auto">تلقائية</option><option value="high">عالية</option><option value="mid">متوسطة</option><option value="low">خفيفة وسريعة</option></select></label></footer>
 <script>
 {
 /* إعدادات اختيارية: لا تحتاج لتعديل أي شيء هنا.
@@ -60,14 +62,14 @@ const $=i=>document.getElementById(i),mem={get(k,d){try{return JSON.parse(localS
 const user=(location.hostname.match(/^([^.]+)\.github\.io$/i)||[])[1],seg=location.pathname.split('/').filter(s=>s&&!/\.html?$/i.test(s))[0],repo=user&&(seg||user+'.github.io');
 const url=p=>p.split('/').map(encodeURIComponent).join('/');
 const PAL=[['#d8421f','#f7c65b'],['#1f7f86','#ffe3b0'],['#2f5d3a','#f4b73a'],['#a3325a','#ffd0b8'],['#2b4f9c','#ffcf6b'],['#7a4a1f','#ffe0a3']];
-let games=[];
+let games=[],sha={};
 const norm=t=>t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 
 // قائمة ملفات المستودع من GitHub نفسه
 async function files(){
   for(const b of['main','master','HEAD']){
     const r=await fetch(`https://api.github.com/repos/${user}/${repo}/git/trees/${b}?recursive=1`,{cache:'no-store'});
-    if(r.ok){if(b!=='HEAD'){$('add').href=`https://github.com/${user}/${repo}/upload/${b}`}return(await r.json()).tree.filter(f=>f.type==='blob').map(f=>f.path)}
+    if(r.ok){if(b!=='HEAD'){$('add').href=`https://github.com/${user}/${repo}/upload/${b}`}const t=(await r.json()).tree.filter(f=>f.type==='blob');sha=Object.fromEntries(t.map(f=>[f.path,f.sha]));return t.map(f=>f.path)}
     if(r.status===403||r.status===429)throw Error('limit');
   }
   throw Error('missing');
@@ -88,11 +90,12 @@ function parse(list){
 // اسم اللعبة من عنوان صفحتها
 async function name(g){
   if(NAMES[g.id])return NAMES[g.id];
-  const old=mem.get('names',{});
+  // الاسم محفوظ ما دام الملف لم يتغير، فلا نعيد قراءة الألعاب عند كل زيارة
+  const old=mem.get('names',{}),seen=mem.get('sha',{}),v=sha[g.file];if(v&&seen[g.id]===v&&old[g.id])return old[g.id];
   try{
-    const r=await fetch(url(g.file),{headers:{Range:'bytes=0-8191'}}),t=r.ok?(await r.text()).slice(0,8192):'';
+    const r=await fetch(url(g.file)+'?name',{cache:'no-store',headers:{Range:'bytes=0-8191'}}),t=r.ok?(await r.text()).slice(0,8192):'';
     const m=t.match(/<title[^>]*>([^<]*)<\/title>/i),d=m&&new DOMParser().parseFromString(m[1],'text/html').body.textContent.trim();
-    if(d){mem.set('names',{...mem.get('names',{}),[g.id]:d});return d}
+    if(d){mem.set('names',{...mem.get('names',{}),[g.id]:d});if(v)mem.set('sha',{...mem.get('sha',{}),[g.id]:v});return d}
   }catch{}
   return old[g.id]||g.id.replace(/[-_]+/g,' ');
 }
@@ -103,18 +106,21 @@ function cover(g,i){ // غلاف مرسوم للألعاب التي ليس له�
   s.innerHTML=`<path fill="${a}" d="M0 0h200v200H0z"/><circle cx="${40+h%120}" cy="${30+h%50}" r="74" fill="${b}" opacity=".22"/><g transform="translate(100 88) rotate(${h%2?-9:9})"><path fill="${b}" d="M-44-30h88c20 0 30 16 34 42 4 24-2 36-15 36-14 0-18-20-34-20h-58c-16 0-20 20-34 20-13 0-19-12-15-36 4-26 14-42 34-42z"/><path fill="${a}" d="M-46-14h12v12h12v12h-12v12h-12V10h-12V-2h12z"/><circle cx="30" cy="12" r="8" fill="${a}"/><circle cx="48" cy="-4" r="8" fill="${a}"/></g>`;
   return s;
 }
+let shown='';
 function draw(){
   const q=norm($('q').value.trim()),last=mem.get('last',''),L=games.filter(g=>!q||norm(g.name+' '+g.id).includes(q));
+  // لا نعيد بناء المربعات إن لم يتغير شيء، حتى لا تضيع ضغطة أثناء التحديث
+  const k=JSON.stringify([owner,last,L.map(g=>[g.path,g.name,g.img])]);if(k!==shown){shown=k;
   $('grid').replaceChildren(...L.map(g=>{
     const a=document.createElement('a'),t=document.createElement('b');a.className='g';a.href=url(g.path);t.textContent=g.name;
     a.append(cover(g));
     if(g.img){const m=new Image();m.alt='';m.loading='lazy';m.onerror=()=>m.remove();m.src=url(g.img);a.append(m)}
     a.append(t);
     if(g.id===last){const n=document.createElement('i');n.textContent='آخر لعبة';a.append(n)}
-    a.onclick=()=>mem.set('last',g.id);
+    a.onclick=e=>{mem.set('last',g.id);if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey)a.classList.add('go')};
     const c=document.createElement('div');c.className='c';c.append(a);
     if(owner){const s=document.createElement('button');s.className='s';s.setAttribute('aria-label','مشاركة '+g.name);s.innerHTML='<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>';s.onclick=()=>share(g);c.append(s)}
-    return c}));
+    return c}))}
   $('add').hidden=!(owner&&$('add').href);
   $('q').hidden=games.length<7;
   $('count').textContent=games.length?(games.length===1?'لعبة واحدة':games.length===2?'لعبتان':games.length<=10?games.length+' ألعاب':games.length+' لعبة'):'';
@@ -140,6 +146,10 @@ async function load(){
   else if(why==='limit')$('msg').textContent='وصل GitHub إلى حد الطلبات المؤقت، فهذه آخر قائمة محفوظة. جرّب التحديث بعد قليل.';
   const m=$('msg').textContent;await Promise.all(games.map(async g=>g.name=await name(g)));sort();draw();if(m&&games.length)$('msg').textContent=m;
 }
+addEventListener('pageshow',()=>document.querySelectorAll('.g.go').forEach(a=>a.classList.remove('go')));
+// يقرأ هذا الاختيار كل لعبة عند فتحها
+try{$('ql-s').value=localStorage.getItem('q.user')||'auto'}catch{}
+$('ql-s').onchange=e=>{try{localStorage.setItem('q.user',e.target.value);for(const k of Object.keys(localStorage))if(/^q\..+\.html$/.test(k))localStorage.removeItem(k)}catch{}note('تُطبق الجودة عند فتح أي لعبة.')};
 $('q').oninput=draw;$('again').onclick=e=>{e.preventDefault();$('msg').textContent='نبحث عن الألعاب…';load()};
 load();
 }
