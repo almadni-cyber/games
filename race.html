@@ -102,10 +102,13 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .pad svg{width:34px;height:34px}
 .pad.on{background:var(--red);border-color:var(--cream)}
 @media(max-width:620px){
-  .touch #gauge{bottom:132px;left:14px;gap:10px}.dial{width:88px;height:88px}.dial b{inset:17px 0 0;font-size:44px}.dial span{bottom:5px;font-size:13px}.sp b{font-size:48px;min-width:66px}
+  .touch #gauge{bottom:134px;left:14px;gap:8px;transform-origin:0 100%;transform:scale(.72)}.dial{width:88px;height:88px}.dial b{inset:17px 0 0;font-size:44px}.dial span{bottom:5px;font-size:13px}.sp b{font-size:48px;min-width:66px}
   #clock{top:12px}
 }
 @media(min-width:621px){.touch #gauge{left:50%;transform:translateX(-50%)}}
+/* جوال بالعرض: العداد أصغر وعلى يمين السيارة حتى لا يغطي نار العادم */
+@media(min-width:621px) and (max-height:480px){.touch #gauge{left:calc(50% + 46px);bottom:14px;gap:12px;transform-origin:0 100%;transform:scale(.52)}}
+@media(min-width:840px) and (max-height:480px){.touch #gauge{transform:scale(.68)}}
 </style>
 <div id="hud" hidden>
   <div id="rank"><div class="big"><span id="pos">6</span><small>/6</small></div><div id="lap"></div></div>
@@ -863,10 +866,10 @@ function build(k){
 /* ───────── المركبات ───────── */
 // vm السرعة القصوى، ac التسارع، gr التماسك في المنعطف، ov السرعة خارج الطريق، sl مقاومة الانزلاق، cam [بعد، ارتفاع، نظر]، eye منظور السائق
 const KINDS=[
- {name:'جيب',vm:33.5,ac:9.5,gr:13.5,ov:19,sl:3.4,hl:2.27,hw:.99,wb:1.45,wt:.84,wr:.5,cam:[7,2.95,1.35],eye:[1.72,.35],ex:[-.6,.5],mud:[1.12,.55],pit:1,lean:0},
- {name:'دباب',vm:35,ac:12.5,gr:14.5,ov:22,sl:4.2,hl:1.1,hw:.42,wb:.72,wt:.3,wr:.37,cam:[4.9,2.3,1.2],eye:[1.62,.25],ex:[-.17,.72],mud:[.85,.25],pit:1.9,lean:.68,solo:1},
- {name:'دباب رباعي',vm:31.5,ac:11.5,gr:15.8,ov:26,sl:4,hl:1.02,hw:.64,wb:.64,wt:.47,wr:.31,cam:[4.9,2.3,1.1],eye:[1.45,.2],ex:[-.2,.55],mud:[.85,.25],pit:1.6,lean:.1},
- {name:'GT 63',vm:39,ac:12.5,gr:13.2,ov:13.5,sl:2.9,hl:2.28,hw:.99,wb:1.365,wt:.835,wr:.35,cam:[6.1,2.1,.85],eye:[1.08,.35],ex:[-.24,.42],mud:[.78,.32],pit:1.3,lean:0}];
+ {name:'جيب',vm:33.5,ac:9.5,gr:13.5,ov:19,sl:3.4,hl:2.27,hw:.99,wb:1.45,wt:.84,wr:.5,cam:[7,2.95,1.35],eye:[1.72,.35],mud:[1.12,.55],pit:1,ex:[[-.6,.46,-2.5]],fl:[1.35,.18,.02],lean:0},
+ {name:'دباب',vm:35,ac:12.5,gr:14.5,ov:22,sl:4.2,hl:1.1,hw:.42,wb:.72,wt:.3,wr:.37,cam:[4.9,2.3,1.2],eye:[1.62,.25],ex:[[-.17,.765,-.79]],fl:[1,.13,.2],mud:[.85,.25],pit:1.9,lean:.68,solo:1},
+ {name:'دباب رباعي',vm:31.5,ac:11.5,gr:15.8,ov:26,sl:4,hl:1.02,hw:.64,wb:.64,wt:.47,wr:.31,cam:[4.9,2.3,1.1],eye:[1.45,.2],ex:[[-.2,.55,-.89]],fl:[1,.13,.04],mud:[.85,.25],pit:1.6,lean:.1},
+ {name:'GT 63',vm:39,ac:12.5,gr:13.2,ov:13.5,sl:2.9,hl:2.28,hw:.99,wb:1.365,wt:.835,wr:.35,cam:[6.1,2.1,.85],eye:[1.08,.35],ex:[[-.1675,.42,-2.29],[.1675,.42,-2.29]],fl:[1.55,.19,.03,.0525],mud:[.78,.32],pit:1.3,lean:0}];
 function wheelGeo(R,hw,knobs,rim,sp,sw){const b=new Bag(),q=PI/2;
  b.add(new THREE.LatheGeometry([[.6,-.95],[.86,-1],[.95,-.75],[.97,0],[.95,.75],[.86,1],[.6,.95]].map(([r,x])=>new THREE.Vector2(r*R,x*hw)),24),'#1c1a18',mat4(0,0,0,0,0,q));
  for(let i=0;i<knobs;i++)for(const s of[-1,1]){const a=(i+(s>0?.5:0))/knobs*2*PI;b.add(box(hw*.82,R*.09,R*.15),'#24211d',mat4(s*hw*.5,cos(a)*R*.98,sin(a)*R*.98,a,0,0))}
@@ -1176,6 +1179,40 @@ const pmat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:
  }`});
 const pts=new THREE.Points(pgeo,pmat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
 const DRAG=[1.5,.3,1.9];
+/* ───────── نار العادم ─────────
+   لهب حجمي: لكل فوهة صندوق صغير يُسار فيه الشعاع خلال ضجيج مضطرب، فيبدو صحيحاً من الخلف ومن الجانب.
+   أزرق شفاف عند الفوهة، ثم قلب أبيض مصفرّ، ثم ألسنة برتقالية تتقطع عند الطرف. */
+const FIRE=(()=>{const geo=box(2,2,1).translate(0,0,-.5),mat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,defines:{NS:touch?12:20},uniforms:{t:{value:0},k:{value:0},sd:{value:0},tw:{value:0},as:{value:1}},
+ vertexShader:'varying vec3 o,d;void main(){vec3 e=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;o=e;d=position-e;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 o,d;uniform float t,k,sd,tw,as;
+ float h(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ void main(){vec3 r=normalize(d),a=(vec3(-1.,-1.,-1.)-o)/r,b=(vec3(1.,1.,0.)-o)/r,q=min(a,b),w=max(a,b);float t0=max(max(q.x,max(q.y,q.z)),0.),t1=min(w.x,min(w.y,w.z));if(t1<=t0)discard;
+ float ds=(t1-t0)/float(NS),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),A=0.;vec3 C=vec3(0.);
+ for(int i=0;i<NS;i++){vec3 p=o+r*(t0+ds*(float(i)+j));float z=-p.z,g=t*7.5+sd;
+  // التواء يزداد كلما ابتعد اللهب
+  p.xy+=(vec2(n(vec3(z*3.6-g,sd,1.7)),n(vec3(4.3,z*3.6-g,sd)))-.5)*.85*z;p.y-=.28*z*z;
+  float n1=n(vec3(p.xy*2.3,z*as*1.15-g)+sd),n2=n(vec3(p.xy*5.2,z*as*2.7-g*1.7)-sd),f=n1*.66+n2*.34;
+  float c=tw*(1.-smoothstep(.10,.55,z)),l=length(vec2(abs(p.x)-c,p.y)),R=mix(.20,.62,smoothstep(0.,.42,z))*(1.-.45*smoothstep(.5,1.,z));
+  float v=1.-l/R+(f-.5)*2.1*smoothstep(.04,.5,z),e=1.-smoothstep(.42+.55*f,.62+.55*f,z/max(k,.05));
+  float dn=smoothstep(0.,.55,v)*e;if(dn<=0.)continue;
+  float T=clamp(v*.95+.22-z*.62+(f-.5)*.9,0.,1.),bl=1.-smoothstep(.03,.24+.12*f,z);
+  vec3 m=mix(vec3(1.,.07,.004)*.55,vec3(1.,.24,.018)*1.7,smoothstep(.05,.45,T));m=mix(m,vec3(1.,.55,.13)*3.3,smoothstep(.45,.95,T));
+  float sh=.7+.5*pow(.5+.5*cos(z*46.),2.);m=mix(m,mix(vec3(.05,.16,1.)*1.1,vec3(.42,.60,1.)*2.6,smoothstep(.45,1.,v))*sh,bl);
+  float D=dn*ds*mix(4.6,2.4,bl);C+=(1.-A)*m*D;A+=(1.-A)*D*mix(.62,.12,bl);if(A>.95)break;}
+ float kk=smoothstep(0.,.25,k);if(A+C.r<.004)discard;gl_FragColor=vec4(C,min(A,1.))*kk;}`});
+ const gm=(p,f)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{k:{value:0}},vertexShader:p,fragmentShader:f});
+ const glowM=gm('varying vec2 u;uniform float k;void main(){u=uv*2.-1.;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*length(modelMatrix[0].xyz);p.z+=.06;gl_Position=projectionMatrix*p;}','varying vec2 u;uniform float k;void main(){float r=length(u);gl_FragColor=vec4(vec3(1.,.34,.07)*pow(max(0.,1.-r),2.6)*k,1.);}');
+ const flM=gm('varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}','varying vec2 u;uniform float k;void main(){float r=length(u);gl_FragColor=vec4(vec3(1.,.40,.11)*pow(max(0.,1.-r),2.)*k,1.);}');
+ const J=[0,1].map(i=>{const g=new THREE.Group(),m=new THREE.Mesh(geo,mat()),s=new THREE.Mesh(new THREE.PlaneGeometry(2,2),glowM),c=new THREE.Mesh(new THREE.ConeGeometry(.55,.92,10).rotateX(-PI/2).translate(0,0,-.42),maskM);m.material.uniforms.sd.value=i*17.3;m.renderOrder=6;s.renderOrder=7;
+  // القناع يُبقي اللهب حاداً في ضبابية الحركة، ولا يظهر في الرسم نفسه
+  c.layers.set(1);c.rotation.z=.3;m.frustumCulled=s.frustumCulled=false;g.add(m,s,c);return{g,m,s,c}}),fl=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-PI/2),flM);fl.renderOrder=4;
+ let host=null,k=0,T=0;
+ return{J,fl,step(dt){const on=S.mode==='race'&&me.boost?1:0;
+  if(host!==me.body){host=me.body;const K=me.k,[L,R_,up,tw=0]=K.fl;J.forEach((j,i)=>{const e=K.ex[i];j.g.removeFromParent();j.on=!!e;if(!e)return;j.g.position.set(...e);j.g.rotation.x=up;j.L=L;j.R=R_;j.m.material.uniforms.tw.value=tw/R_;j.m.material.uniforms.as.value=L/R_*.62;host.add(j.g)});fl.removeFromParent();fl.position.set(K.ex.length>1?0:K.ex[0][0],.07,K.ex[0][2]-L*.55);me.root.add(fl);fl.scale.set(1.25,1,1.5)}
+  T+=dt;k+=(on-k)*min(1,dt*(on?16:11));const vis=k>.02;fl.visible=vis;
+  for(const j of J){j.g.visible=vis&&j.on;if(!j.g.visible)continue;const q=.88+.12*sin(T*41+j.L*9)+.10*sin(T*67+1.3);j.m.scale.set(j.R,j.R,j.L);j.c.scale.set(j.R,j.R,j.L*(.35+.55*k));j.s.scale.setScalar(j.R*3.6*q);j.s.position.z=-j.L*.3*k;const u=j.m.material.uniforms;u.t.value=T;u.k.value=k*(.90+.16*q-.1)}
+  const q=.8+.2*sin(T*37)+.15*sin(T*59);glowM.uniforms.k.value=k*q*.22;flM.uniforms.k.value=k*q*(TM.city?.26:.3)}}})();
 function puff(x,y,z,vx,vy,vz,life,size,grow,op,col,gv=0,ty=gv>5?1:0,fl=-1e9,w=0){const i=pt.i=(pt.i+1)%PN,q=pt.v[i];q.l=q.m=life;q.s=size;q.g=grow;q.o=op;q.x=vx;q.y=vy;q.z=vz;q.gv=gv;q.t=ty;q.fl=fl;q.w=w;pt.P[i*3]=x;pt.P[i*3+1]=y;pt.P[i*3+2]=z;pt.K[i*3]=col.r;pt.K[i*3+1]=col.g;pt.K[i*3+2]=col.b;pt.Y[i*2]=ty;pt.Y[i*2+1]=rnd()}
 function stepPts(dt){const P=pt.P,A=pt.A,V=pt.V,dg=DRAG.map(k=>exp(-k*dt));for(let i=0;i<PN;i++){const q=pt.v[i],j=i*3;if(q.l<=0){A[i*2+1]=0;continue}q.l-=dt;const d=dg[q.t];q.x*=d;q.z*=d;q.y=q.y*d-q.gv*dt;q.s+=q.g*dt;P[j]+=q.x*dt;P[j+1]+=q.y*dt;P[j+2]+=q.z*dt;
   if(P[j+1]<q.fl&&q.y<0){if(q.t===1){q.l=0;if(q.w&&rnd()<.16)ring(P[j],P[j+2],.35)}else{P[j+1]=q.fl;q.y=0;q.x*=.94;q.z*=.94}}
@@ -1326,8 +1363,8 @@ function step(dt){
     if(v>2.5&&!c.wasIn&&(c.x-cam.position.x)**2+(c.z-cam.position.z)**2<6400){const f=min(1,v/18);plunge(c,f);if(c===me){S.shake=max(S.shake,.35*f);thud(.55*f+.1)}}c.wasIn=1}else c.wasIn=0;
    setDirt(c)}
   dustT=0;for(const c of cars){wheelSpray(c);if(c.pud>0)c.pud-=.034}riverMist();
-  if(me.boost)for(const s of[1,0])puff(me.x-sin(me.a)*(me.k.hl+.3)+cos(me.a)*me.k.ex[0],me.y+me.k.ex[1],me.z-cos(me.a)*(me.k.hl+.3)-sin(me.a)*me.k.ex[0],me.vx*.75,.1,me.vz*.75,.22,.32,.4,.9,s?C('#ffb347'):C('#ff6a1f'))}
- stepPts(dt);S.shake*=exp(-5*dt);
+  }
+ FIRE.step(dt);stepPts(dt);S.shake*=exp(-5*dt);
 }
 // تحريك مجسم السيارة: نوابض وعجلات
 function pose(c,dt){const r=c.root;
@@ -1475,11 +1512,11 @@ opts('optN','n',LAPS,(b,n)=>{b.className='opt';b.textContent=n});
 function size(){dpr=GQ.dpr(innerWidth,innerHeight,touch?1.3:1.5);noBlur=GQ.level<1;noPaint=GQ.level<1;Q=GQ.level<1?.5:GQ.level<2?.75:1;const sm=touch?1024:GQ.shadow;if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.setScalar(sm);sun.shadow.map?.dispose();sun.shadow.map=null}R.setPixelRatio(dpr);R.setSize(innerWidth,innerHeight,false);targets();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);GQ.onchange=size;
 const H=1/90;let last=0,acc=0,T=0;
-function tick(dt){T+=dt;if(!paused){if(S.mode==='menu'){for(const c of cars){fit(c,0);setDirt(c)}stepPts(dt)}else{acc+=dt;let n=0;while(acc>=H&&n++<9){step(H);acc-=H}if(n>9)acc=0}
+function tick(dt){T+=dt;if(!paused){if(S.mode==='menu'){for(const c of cars){fit(c,0);setDirt(c)}FIRE.step(dt);stepPts(dt)}else{acc+=dt;let n=0;while(acc>=H&&n++<9){step(H);acc-=H}if(n>9)acc=0}
  for(const c of cars)pose(c,dt);for(const k of cans)if(k.m.visible){k.m.rotation.y=T*1.8;k.m.position.y=k.y+.12*sin(T*3+k.m.position.x)}calib(dt);camera(dt);walk(dt);wet.tm.value=T;rain.material.uniforms.cp.value.copy(cam.position);rain.material.uniforms.vl.value.set(me.vx,0,me.vz);if(TM.city){const f=sin(me.a),g=cos(me.a);head.position.set(me.x+f*me.k.hl,me.y+.75,me.z+g*me.k.hl);head.target.position.set(me.x+f*24,me.y+.1,me.z+g*24);head.intensity=S.mode==='menu'?30:120}sound();hud(dt)}}
 function frame(now){if(game.manual)return;requestAnimationFrame(frame);if(last&&now-last<9.5)return;const raw=last?(now-last)/1000:0;last=now;const dt=min(raw,.1);tick(dt);draw();
  GQ.tick(!paused&&S.mode!=='menu')}
-const game=window.game={S,me,foes,key,opt,tick,render:draw,start,frame,info:R.info,setDirt,wetAt,bumpAt,pt,clods,tilt,get rv(){return rv},rvDist,near,get px(){return px},get pz(){return pz},ground,get LEN(){return LEN},get vmax(){return vmax},get kap(){return kap},cam,place,build,load,cars,manual:/manual/.test(location.hash)};
+const game=window.game={FIRE,S,me,foes,key,opt,tick,render:draw,start,frame,info:R.info,setDirt,wetAt,bumpAt,pt,clods,tilt,get rv(){return rv},rvDist,near,get px(){return px},get pz(){return pz},ground,get LEN(){return LEN},get vmax(){return vmax},get kap(){return kap},cam,place,build,load,cars,manual:/manual/.test(location.hash)};
 function load(){$('load').hidden=false;$('loadmsg').textContent='نمهّد مسار '+THEMES[opt.m].name+'…';setTimeout(()=>{build(opt.m);for(const c of cars)c.root.recolor();$('info').textContent=TM.info;toMenu();$('load').hidden=true;last=0},40)}
 size();build(opt.m);$('info').textContent=TM.info;toMenu();camera(0);$('load').hidden=true;requestAnimationFrame(frame);
 }
